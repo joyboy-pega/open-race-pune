@@ -241,6 +241,7 @@
       <button data-view="green">Green</button>
       <button data-view="blue">Blue</button>
       <button id="btn-cam" class="active">Cam: Chase</button>
+      <button id="btn-sound" class="active">Sound: ON</button>
     </div>
   </div>
 
@@ -250,7 +251,7 @@
       <span>km/h • <span id="hud-bus">EV White</span></span>
     </div>
     <div class="card keys-hint">
-      Drive: <b>W A S D</b> • Brake: <b>Space</b> • Camera: <b>C</b> • Reset: <b>R</b>
+      Drive: <b>W A S D</b> • Brake: <b>Space</b> • Horn: <b>H</b> • Camera: <b>C</b> • Reset: <b>R</b>
     </div>
   </div>
 
@@ -981,6 +982,211 @@
     const hudSpeed = document.getElementById('hud-speed');
     const hudBus = document.getElementById('hud-bus');
     const btnCam = document.getElementById('btn-cam');
+    const btnSound = document.getElementById('btn-sound');
+
+    // Warm, non-sharp procedural Web Audio engine (per-vehicle profiles)
+    const SOUND_PROFILES = {
+      white: {
+        baseFreq: 90,
+        maxFreq: 310,
+        harmRatio: 1.5,
+        wave: 'sine',
+        cutoff: 520,
+        idleGain: 0.015,
+        driveGain: 0.11,
+        hasAirBrake: false,
+        hornFreqs: [330, 415]
+      },
+      green: {
+        baseFreq: 42,
+        maxFreq: 118,
+        harmRatio: 2.0,
+        wave: 'triangle',
+        cutoff: 185,
+        idleGain: 0.08,
+        driveGain: 0.15,
+        hasAirBrake: true,
+        hornFreqs: [235, 295]
+      },
+      blue: {
+        baseFreq: 56,
+        maxFreq: 152,
+        harmRatio: 2.0,
+        wave: 'triangle',
+        cutoff: 245,
+        idleGain: 0.065,
+        driveGain: 0.13,
+        hasAirBrake: true,
+        hornFreqs: [275, 345]
+      }
+    };
+
+    let soundEnabled = true;
+    let audioCtx = null;
+    let masterGain = null;
+    let engineOsc1 = null;
+    let engineOsc2 = null;
+    let engineFilter = null;
+    let engineGain = null;
+    let wasBraking = false;
+    let hornActive = false;
+    let hornNodes = null;
+
+    function initAudio() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      audioCtx = new AudioCtx();
+      const compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.ratio.value = 4;
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = soundEnabled ? 0.45 : 0;
+
+      engineFilter = audioCtx.createBiquadFilter();
+      engineFilter.type = 'lowpass';
+      engineFilter.frequency.value = 240;
+      engineFilter.Q.value = 0.7;
+
+      engineGain = audioCtx.createGain();
+      engineGain.gain.value = 0.0;
+
+      engineOsc1 = audioCtx.createOscillator();
+      engineOsc2 = audioCtx.createOscillator();
+      engineOsc1.type = 'sine';
+      engineOsc2.type = 'sine';
+
+      const osc2Gain = audioCtx.createGain();
+      osc2Gain.gain.value = 0.32;
+
+      engineOsc1.connect(engineFilter);
+      engineOsc2.connect(osc2Gain);
+      osc2Gain.connect(engineFilter);
+      engineFilter.connect(engineGain);
+      engineGain.connect(compressor);
+      compressor.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      engineOsc1.start();
+      engineOsc2.start();
+    }
+
+    function playAirBrakePuff() {
+      if (!audioCtx || !soundEnabled || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const len = Math.floor(audioCtx.sampleRate * 0.24);
+      const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 850;
+      filter.Q.value = 1.1;
+
+      const puffGain = audioCtx.createGain();
+      puffGain.gain.setValueAtTime(0.001, now);
+      puffGain.gain.exponentialRampToValueAtTime(0.09, now + 0.03);
+      puffGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+
+      src.connect(filter);
+      filter.connect(puffGain);
+      puffGain.connect(masterGain);
+      src.start(now);
+    }
+
+    function setHorn(pressed) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx || !masterGain) return;
+
+      if (pressed && !hornActive) {
+        hornActive = true;
+        const prof = SOUND_PROFILES[driveKey];
+        const now = audioCtx.currentTime;
+        const hFilter = audioCtx.createBiquadFilter();
+        hFilter.type = 'lowpass';
+        hFilter.frequency.value = 620;
+
+        const hGain = audioCtx.createGain();
+        hGain.gain.setValueAtTime(0.001, now);
+        hGain.gain.linearRampToValueAtTime(0.11, now + 0.04);
+
+        const o1 = audioCtx.createOscillator();
+        const o2 = audioCtx.createOscillator();
+        o1.type = 'triangle';
+        o2.type = 'triangle';
+        o1.frequency.value = prof.hornFreqs[0];
+        o2.frequency.value = prof.hornFreqs[1];
+
+        o1.connect(hFilter);
+        o2.connect(hFilter);
+        hFilter.connect(hGain);
+        hGain.connect(masterGain);
+        o1.start(now);
+        o2.start(now);
+        hornNodes = { o1, o2, hGain };
+      } else if (!pressed && hornActive && hornNodes) {
+        hornActive = false;
+        const now = audioCtx.currentTime;
+        const { o1, o2, hGain } = hornNodes;
+        hGain.gain.cancelScheduledValues(now);
+        hGain.gain.setValueAtTime(hGain.gain.value, now);
+        hGain.gain.linearRampToValueAtTime(0.0001, now + 0.08);
+        o1.stop(now + 0.09);
+        o2.stop(now + 0.09);
+        hornNodes = null;
+      }
+    }
+
+    function updateEngineSound(activeBus, speedRatio, throttle, isBraking) {
+      if (!audioCtx || !engineOsc1 || !engineFilter || !engineGain) return;
+      const now = audioCtx.currentTime;
+      const prof = SOUND_PROFILES[driveKey];
+
+      if (activeView === 'all' || !soundEnabled) {
+        engineGain.gain.setTargetAtTime(0.0, now, 0.08);
+        return;
+      }
+
+      if (engineOsc1.type !== prof.wave) {
+        engineOsc1.type = prof.wave;
+        engineOsc2.type = 'sine';
+      }
+
+      const targetFreq = prof.baseFreq + (prof.maxFreq - prof.baseFreq) * speedRatio + (throttle > 0 ? 10 : 0);
+      engineOsc1.frequency.setTargetAtTime(targetFreq, now, 0.06);
+      engineOsc2.frequency.setTargetAtTime(targetFreq * prof.harmRatio, now, 0.06);
+      engineFilter.frequency.setTargetAtTime(prof.cutoff + speedRatio * 140, now, 0.08);
+
+      const targetGain = prof.idleGain + (prof.driveGain - prof.idleGain) * Math.max(speedRatio, throttle !== 0 ? 0.35 : 0);
+      engineGain.gain.setTargetAtTime(targetGain, now, 0.08);
+
+      if (prof.hasAirBrake && isBraking && !wasBraking && Math.abs(activeBus.speed) > 4) {
+        playAirBrakePuff();
+      }
+      wasBraking = isBraking;
+    }
+
+    btnSound.addEventListener('click', () => {
+      initAudio();
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = `Sound: ${soundEnabled ? 'ON' : 'OFF'}`;
+      btnSound.classList.toggle('active', soundEnabled);
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(soundEnabled ? 0.45 : 0, audioCtx.currentTime, 0.05);
+      }
+      if (!soundEnabled) setHorn(false);
+    });
 
     const keys = {
       forward: false,
@@ -1022,6 +1228,7 @@
       document.querySelectorAll('[data-view]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.view === viewKey);
       });
+      initAudio();
     }
 
     document.querySelectorAll('[data-view]').forEach((btn) => {
@@ -1057,6 +1264,11 @@
         cycleCameraMode();
         return;
       }
+      if (e.code === 'KeyH') {
+        setHorn(true);
+        return;
+      }
+      initAudio();
       setKeyState(e.code, true);
       if (activeView === 'all' && (keys.forward || keys.backward || keys.left || keys.right || keys.brake)) {
         selectView(driveKey);
@@ -1064,6 +1276,10 @@
     });
 
     window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyH') {
+        setHorn(false);
+        return;
+      }
       setKeyState(e.code, false);
     });
 
@@ -1133,6 +1349,8 @@
       activeBus.rig.bodyGroup.rotation.x += (targetPitch - activeBus.rig.bodyGroup.rotation.x) * Math.min(1, dt * 8);
 
       hudSpeed.textContent = Math.round(Math.abs(activeBus.speed) * 3.2);
+      const speedRatio = THREE.MathUtils.clamp(Math.abs(activeBus.speed) / activeBus.maxSpeed, 0, 1);
+      updateEngineSound(activeBus, speedRatio, throttle, isBraking);
 
       const camMode = CAM_MODES[camModeIndex];
       const isDriver = camMode === 'driver' && activeView !== 'all';
@@ -1204,6 +1422,7 @@
         }
       });
       renderer.dispose();
+      if (audioCtx) audioCtx.close();
     });
   </script>
 </body>
