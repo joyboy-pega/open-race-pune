@@ -6,12 +6,12 @@
   <title>Open Race Pune — PMPML 3D Low-Poly Bus Garage</title>
   <style>
     :root {
-      --bg: #0e131a;
-      --panel: rgba(15, 22, 32, 0.82);
-      --border: rgba(255, 255, 255, 0.12);
-      --text: #f3f6fa;
-      --muted: #9aa7b8;
-      --accent: #2dd4bf;
+      --bg: #f1f5f9;
+      --panel: rgba(255, 255, 255, 0.88);
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f172a;
     }
 
     * {
@@ -55,7 +55,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px 18px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
 
     .brand h1 {
@@ -80,7 +80,7 @@
     button {
       appearance: none;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(15, 23, 42, 0.04);
       color: var(--text);
       padding: 8px 13px;
       border-radius: 10px;
@@ -91,7 +91,7 @@
     }
 
     button:hover {
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.09);
     }
 
     button:active {
@@ -100,7 +100,7 @@
 
     button.active {
       background: var(--accent);
-      color: #071318;
+      color: #ffffff;
       border-color: transparent;
     }
 
@@ -198,46 +198,15 @@
 
   <div class="hud-top">
     <div class="card brand">
-      <h1>Open Race Pune — PMPML 3D Fleet</h1>
-      <p>Low-poly Three.js models • Katraj ↔ Swargate Lineup</p>
+      <h1>PMPML 3D Low-Poly Buses</h1>
+      <p>EV White • Green • Blue</p>
     </div>
 
     <div class="card controls-bar">
-      <button class="active" data-view="all">All 3 Buses</button>
+      <button class="active" data-view="all">All 3</button>
       <button data-view="white">EV White</button>
-      <button data-view="green">Green CNG</button>
-      <button data-view="blue">Blue City</button>
-      <button id="btn-drive" class="active">Drive: ON</button>
-      <button id="btn-night">Night: OFF</button>
-    </div>
-  </div>
-
-  <div class="hud-bottom">
-    <div class="card specs" id="specs-card">
-      <span class="specs-badge" id="spec-badge">PMPML Fleet</span>
-      <h2 id="spec-title">All 3 PMPML Low-Poly Buses</h2>
-      <p id="spec-desc">
-        Compare Pune's EV White (Olectra e-Bus), Green Eco/CNG, and Blue City/Midi buses side by side. Drag to orbit, scroll to zoom.
-      </p>
-      <div class="stat-row">
-        <span>Top Speed</span>
-        <div class="bar-track"><div class="bar-fill" id="stat-speed" style="width: 80%"></div></div>
-        <span id="val-speed">80</span>
-      </div>
-      <div class="stat-row">
-        <span>Acceleration</span>
-        <div class="bar-track"><div class="bar-fill" id="stat-accel" style="width: 82%"></div></div>
-        <span id="val-accel">82</span>
-      </div>
-      <div class="stat-row">
-        <span>Handling</span>
-        <div class="bar-track"><div class="bar-fill" id="stat-handling" style="width: 78%"></div></div>
-        <span id="val-handling">78</span>
-      </div>
-    </div>
-
-    <div class="card hint">
-      Orbit: Left-drag • Pan: Right-drag • Zoom: Scroll
+      <button data-view="green">Green</button>
+      <button data-view="blue">Blue</button>
     </div>
   </div>
 
@@ -290,10 +259,9 @@
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    const dayBg = new THREE.Color(0xdbeafe);
-    const nightBg = new THREE.Color(0x090d16);
-    scene.background = dayBg.clone();
-    scene.fog = new THREE.Fog(dayBg.getHex(), 26, 72);
+    const lightBg = new THREE.Color(0xf1f5f9);
+    scene.background = lightBg;
+    scene.fog = new THREE.Fog(lightBg.getHex(), 32, 80);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
     camera.position.copy(BUS_CATALOG.all.camPos);
@@ -333,56 +301,13 @@
     dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    // Ground & Katraj-Swargate 3-lane road strip
-    const groundGeo = new THREE.PlaneGeometry(140, 140);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.95 });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
+    // Clean light studio shadow floor (only buses visible)
+    const groundGeo = new THREE.PlaneGeometry(120, 120);
+    const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.14 });
+    const ground = new THREE.Mesh(groundGeo, shadowFloorMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
-
-    const roadGeo = new THREE.PlaneGeometry(16, 90);
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.88 });
-    const road = new THREE.Mesh(roadGeo, roadMat);
-    road.rotation.x = -Math.PI / 2;
-    road.position.y = 0.01;
-    road.receiveShadow = true;
-    scene.add(road);
-
-    // Curbs
-    const curbGeo = new THREE.BoxGeometry(0.45, 0.18, 90);
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
-    const leftCurb = new THREE.Mesh(curbGeo, curbMat);
-    leftCurb.position.set(-8.2, 0.09, 0);
-    leftCurb.receiveShadow = true;
-    scene.add(leftCurb);
-
-    const rightCurb = new THREE.Mesh(curbGeo, curbMat);
-    rightCurb.position.set(8.2, 0.09, 0);
-    rightCurb.receiveShadow = true;
-    scene.add(rightCurb);
-
-    // Instanced dashed lane lines (animated when driving)
-    const dashCount = 24;
-    const dashGeo = new THREE.PlaneGeometry(0.16, 1.8);
-    const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-    const dashInstanced = new THREE.InstancedMesh(dashGeo, dashMat, dashCount * 2);
-    const dummy = new THREE.Object3D();
-    const dashZ = [];
-    let idx = 0;
-    for (let lane = -1; lane <= 1; lane += 2) {
-      const laneX = lane * 2.6;
-      for (let i = 0; i < dashCount; i++) {
-        const z = -42 + i * 3.8;
-        dashZ[idx] = { x: laneX, z };
-        dummy.position.set(laneX, 0.02, z);
-        dummy.rotation.set(-Math.PI / 2, 0, 0);
-        dummy.updateMatrix();
-        dashInstanced.setMatrixAt(idx, dummy.matrix);
-        idx++;
-      }
-    }
-    scene.add(dashInstanced);
 
     // Shared materials & helper to build a low-poly PMPML bus
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85, flatShading: true });
@@ -637,15 +562,11 @@
     scene.add(blueBus);
 
     // Camera transition state (zero allocations in loop)
-    let activeView = 'all';
-    let isDriving = true;
-    let isNight = false;
     let transitioning = false;
     const desiredCamPos = BUS_CATALOG.all.camPos.clone();
     const desiredTarget = BUS_CATALOG.all.target.clone();
 
     function selectView(viewKey) {
-      activeView = viewKey;
       const spec = BUS_CATALOG[viewKey];
       desiredCamPos.copy(spec.camPos);
       desiredTarget.copy(spec.target);
@@ -654,44 +575,10 @@
       document.querySelectorAll('[data-view]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.view === viewKey);
       });
-
-      document.getElementById('spec-badge').textContent = spec.badge;
-      document.getElementById('spec-title').textContent = spec.title;
-      document.getElementById('spec-desc').textContent = spec.desc;
-      document.getElementById('stat-speed').style.width = `${spec.speed}%`;
-      document.getElementById('val-speed').textContent = spec.speed;
-      document.getElementById('stat-accel').style.width = `${spec.accel}%`;
-      document.getElementById('val-accel').textContent = spec.accel;
-      document.getElementById('stat-handling').style.width = `${spec.handling}%`;
-      document.getElementById('val-handling').textContent = spec.handling;
     }
 
     document.querySelectorAll('[data-view]').forEach((btn) => {
       btn.addEventListener('click', () => selectView(btn.dataset.view));
-    });
-
-    const btnDrive = document.getElementById('btn-drive');
-    btnDrive.addEventListener('click', () => {
-      isDriving = !isDriving;
-      btnDrive.textContent = `Drive: ${isDriving ? 'ON' : 'OFF'}`;
-      btnDrive.classList.toggle('active', isDriving);
-    });
-
-    const btnNight = document.getElementById('btn-night');
-    btnNight.addEventListener('click', () => {
-      isNight = !isNight;
-      btnNight.textContent = `Night: ${isNight ? 'ON' : 'OFF'}`;
-      btnNight.classList.toggle('active', isNight);
-
-      const targetBg = isNight ? nightBg : dayBg;
-      scene.background.copy(targetBg);
-      scene.fog.color.copy(targetBg);
-      hemiLight.intensity = isNight ? 0.35 : 1.15;
-      dirLight.intensity = isNight ? 0.45 : 1.85;
-
-      for (let i = 0; i < buses.length; i++) {
-        buses[i].headlightMat.emissiveIntensity = isNight ? 2.4 : 0.7;
-      }
     });
 
     controls.addEventListener('start', () => {
@@ -699,12 +586,10 @@
     });
 
     const timer = new THREE.Timer();
-    let elapsed = 0;
 
     function animate(timestamp) {
       timer.update(timestamp);
       const dt = Math.min(timer.getDelta(), 0.1);
-      elapsed += dt;
 
       if (transitioning) {
         const alpha = 1 - Math.exp(-5 * dt);
@@ -713,30 +598,6 @@
         if (camera.position.distanceTo(desiredCamPos) < 0.05) {
           transitioning = false;
         }
-      }
-
-      if (isDriving) {
-        // Spin wheels and add subtle suspension bob
-        const wheelSpin = dt * 11;
-        for (let i = 0; i < buses.length; i++) {
-          const b = buses[i];
-          for (let w = 0; w < b.wheels.length; w++) {
-            b.wheels[w].rotation.x += wheelSpin;
-          }
-          b.bodyGroup.position.y = Math.sin(elapsed * 8 + b.phase) * 0.018;
-        }
-
-        // Scroll lane dashes backward to simulate Katraj -> Swargate motion
-        const roadSpeed = dt * 14;
-        for (let i = 0; i < dashZ.length; i++) {
-          dashZ[i].z -= roadSpeed;
-          if (dashZ[i].z < -45) dashZ[i].z += dashCount * 3.8;
-          dummy.position.set(dashZ[i].x, 0.02, dashZ[i].z);
-          dummy.rotation.set(-Math.PI / 2, 0, 0);
-          dummy.updateMatrix();
-          dashInstanced.setMatrixAt(i, dummy.matrix);
-        }
-        dashInstanced.instanceMatrix.needsUpdate = true;
       }
 
       controls.update();
