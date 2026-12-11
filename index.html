@@ -312,15 +312,66 @@
     // Shared materials & helper to build a low-poly PMPML bus
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85, flatShading: true });
     const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.5, flatShading: true });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.15, metalness: 0.6 });
-    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
-    const ledMat = new THREE.MeshStandardMaterial({
-      color: 0xffb703,
-      emissive: 0xff9f1c,
-      emissiveIntensity: 1.1
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.12, metalness: 0.65 });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.72 });
+    const guardBarMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.6 });
+    const headlightMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xfff3b0,
+      emissiveIntensity: 0.75
+    });
+    const taillightMat = new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      emissive: 0xef4444,
+      emissiveIntensity: 0.8
     });
 
-    const buses = [];
+    function makeTextTexture(width, height, drawFn) {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      drawFn(ctx, width, height);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makePlateMesh(bgColor, textColor, line1, line2) {
+      const tex = makeTextTexture(160, 80, (ctx, w, h) => {
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(3, 3, w - 6, h - 6);
+        ctx.fillStyle = textColor;
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(line1, w / 2, 34);
+        ctx.fillText(line2, w / 2, 64);
+      });
+      return new THREE.Mesh(
+        new THREE.PlaneGeometry(0.42, 0.2),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+    }
+
+    function addSideMirrors(bodyGroup, width, chassisY, height, length) {
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.06), darkTrimMat);
+        arm.position.set(side * (width * 0.5 + 0.14), chassisY + height * 0.76, length * 0.5 + 0.12);
+        bodyGroup.add(arm);
+
+        const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.06), darkTrimMat);
+        stalk.position.set(side * (width * 0.5 + 0.28), chassisY + height * 0.68, length * 0.5 + 0.14);
+        bodyGroup.add(stalk);
+
+        const mirrorHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.1), darkTrimMat);
+        mirrorHead.position.set(side * (width * 0.5 + 0.28), chassisY + height * 0.55, length * 0.5 + 0.14);
+        mirrorHead.castShadow = true;
+        bodyGroup.add(mirrorHead);
+      }
+    }
 
     function createLowPolyPMPMLBus(config) {
       const group = new THREE.Group();
@@ -328,171 +379,309 @@
       group.add(bodyGroup);
 
       const {
+        variant,
         length,
         width,
         height,
         bodyColor,
-        stripeColor,
-        accentColor,
-        roofType
+        beltColor
       } = config;
 
       const bodyMat = new THREE.MeshStandardMaterial({
         color: bodyColor,
-        roughness: 0.45,
-        metalness: 0.1,
+        roughness: variant === 'ev-white' ? 0.32 : 0.42,
+        metalness: 0.08,
         flatShading: true
       });
-      const stripeMat = new THREE.MeshStandardMaterial({
-        color: stripeColor,
-        roughness: 0.4,
-        flatShading: true
-      });
-      const accentMat = new THREE.MeshStandardMaterial({
-        color: accentColor,
+      const beltMat = new THREE.MeshStandardMaterial({
+        color: beltColor,
         roughness: 0.4,
         flatShading: true
       });
 
-      const chassisY = 0.52;
+      const chassisY = 0.46;
+      const frontZ = length * 0.5;
+      const rearZ = -length * 0.5;
 
-      // Lower chassis skirt
-      const lowerBody = new THREE.Mesh(
-        new THREE.BoxGeometry(width, height * 0.42, length),
-        bodyMat
-      );
-      lowerBody.position.y = chassisY + height * 0.21;
+      // 1. Lower body shell
+      const lowerH = height * 0.42;
+      const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(width, lowerH, length), bodyMat);
+      lowerBody.position.y = chassisY + lowerH * 0.5;
       lowerBody.castShadow = true;
       lowerBody.receiveShadow = true;
       bodyGroup.add(lowerBody);
 
-      // Livery side stripe band
-      const stripe = new THREE.Mesh(
-        new THREE.BoxGeometry(width + 0.02, height * 0.13, length + 0.01),
-        stripeMat
-      );
-      stripe.position.y = chassisY + height * 0.34;
-      bodyGroup.add(stripe);
+      // 2. Signature thin yellow/amber beltline stripe below windows
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(width + 0.025, 0.075, length + 0.01), beltMat);
+      belt.position.y = chassisY + lowerH - 0.02;
+      bodyGroup.add(belt);
 
-      // Secondary accent trim (e.g. blue/green eco wave or floral accent band)
-      const accentBand = new THREE.Mesh(
-        new THREE.BoxGeometry(width + 0.03, height * 0.06, length * 0.68),
-        accentMat
-      );
-      accentBand.position.set(0, chassisY + height * 0.24, -length * 0.08);
-      bodyGroup.add(accentBand);
-
-      // Upper window belt (dark glass core)
+      // 3. Upper window greenhouse (flush dark glass)
+      const glassH = height * 0.42;
       const windowBelt = new THREE.Mesh(
-        new THREE.BoxGeometry(width * 0.98, height * 0.38, length * 0.96),
+        new THREE.BoxGeometry(width * 0.985, glassH, length * 0.985),
         glassMat
       );
-      windowBelt.position.y = chassisY + height * 0.61;
+      windowBelt.position.y = chassisY + lowerH + glassH * 0.5;
       bodyGroup.add(windowBelt);
 
-      // Window pillars (low-poly framing)
-      const pillarCount = 5;
-      for (let i = 0; i < pillarCount; i++) {
-        const pz = -length * 0.42 + (i * (length * 0.84)) / (pillarCount - 1);
-        const pillar = new THREE.Mesh(
-          new THREE.BoxGeometry(width + 0.01, height * 0.39, 0.14),
-          bodyMat
-        );
-        pillar.position.set(0, chassisY + height * 0.61, pz);
-        bodyGroup.add(pillar);
+      // Side window pillars / framing
+      if (variant === 'ev-white') {
+        // Olectra style: large flush panoramic windows with slim rear pillars
+        for (const pz of [-length * 0.36, -length * 0.08, length * 0.24]) {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(width + 0.01, glassH, 0.09), darkTrimMat);
+          pillar.position.set(0, chassisY + lowerH + glassH * 0.5, pz);
+          bodyGroup.add(pillar);
+        }
+
+        // Green "smart e-bus" squiggle graphic on both sides
+        const evSideTex = makeTextTexture(256, 128, (ctx, w, h) => {
+          ctx.clearRect(0, 0, w, h);
+          ctx.strokeStyle = '#22c55e';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(20, 68);
+          ctx.lineTo(55, 36);
+          ctx.lineTo(80, 74);
+          ctx.lineTo(115, 34);
+          ctx.lineTo(145, 70);
+          ctx.lineTo(185, 50);
+          ctx.stroke();
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(185, 38, 22, 24);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 26px sans-serif';
+          ctx.fillText('smart e-bus', 36, 108);
+        });
+        const evSideMat = new THREE.MeshBasicMaterial({ map: evSideTex, transparent: true });
+        for (const side of [-1, 1]) {
+          const decal = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.85), evSideMat);
+          decal.rotation.y = side * (Math.PI / 2);
+          decal.position.set(side * (width * 0.5 + 0.015), chassisY + lowerH + glassH * 0.48, length * 0.08);
+          bodyGroup.add(decal);
+        }
+      } else {
+        // Tata Marcopolo Blue & Green: body-colored pillars + horizontal guard bars
+        const pillarCount = 6;
+        for (let i = 0; i < pillarCount; i++) {
+          const pz = -length * 0.44 + (i * (length * 0.88)) / (pillarCount - 1);
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(width + 0.015, glassH + 0.02, 0.13), bodyMat);
+          pillar.position.set(0, chassisY + lowerH + glassH * 0.5, pz);
+          bodyGroup.add(pillar);
+        }
+        // Horizontal safety guard bars across side windows
+        for (const barOffset of [0.18, 0.34]) {
+          const bar = new THREE.Mesh(
+            new THREE.BoxGeometry(width + 0.03, 0.03, length * 0.78),
+            guardBarMat
+          );
+          bar.position.set(0, chassisY + lowerH + barOffset, -length * 0.05);
+          bodyGroup.add(bar);
+        }
       }
 
-      // Roof cap
-      const roof = new THREE.Mesh(
-        new THREE.BoxGeometry(width * 0.98, height * 0.18, length * 0.98),
-        bodyMat
-      );
-      roof.position.y = chassisY + height * 0.89;
+      // 4. Roof cap & variant roof equipment
+      const roofH = height * 0.16;
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(width * 0.99, roofH, length * 0.99), bodyMat);
+      roof.position.y = chassisY + lowerH + glassH + roofH * 0.5;
       roof.castShadow = true;
       bodyGroup.add(roof);
 
-      // Front bumper & grille
-      const frontBumper = new THREE.Mesh(
-        new THREE.BoxGeometry(width + 0.04, 0.32, 0.22),
-        darkTrimMat
-      );
-      frontBumper.position.set(0, chassisY + 0.12, length * 0.5 + 0.05);
-      bodyGroup.add(frontBumper);
+      const roofTopY = chassisY + lowerH + glassH + roofH;
 
-      // Rear bumper
-      const rearBumper = new THREE.Mesh(
-        new THREE.BoxGeometry(width + 0.04, 0.3, 0.2),
+      if (variant === 'ev-white') {
+        // Tall rounded-look white Olectra battery/AC hump ("PURE ELECTRIC")
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(width * 0.86, 0.42, length * 0.52), bodyMat);
+        pod.position.set(0, roofTopY + 0.2, 0.45);
+        pod.castShadow = true;
+        bodyGroup.add(pod);
+
+        const podBevel = new THREE.Mesh(new THREE.BoxGeometry(width * 0.76, 0.12, length * 0.46), bodyMat);
+        podBevel.position.set(0, roofTopY + 0.46, 0.45);
+        bodyGroup.add(podBevel);
+
+        const pureTex = makeTextTexture(256, 64, (ctx, w, h) => {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#0f766e';
+          ctx.font = 'bold 30px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('PURE ELECTRIC', w / 2, 42);
+        });
+        const pureMat = new THREE.MeshBasicMaterial({ map: pureTex });
+        for (const side of [-1, 1]) {
+          const label = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.32), pureMat);
+          label.rotation.y = side * (Math.PI / 2);
+          label.position.set(side * (width * 0.43 + 0.01), roofTopY + 0.2, 0.45);
+          bodyGroup.add(label);
+        }
+      } else {
+        // Low-profile roof vents on Green / Blue buses
+        for (const vz of [-1.2, 1.0]) {
+          const vent = new THREE.Mesh(new THREE.BoxGeometry(width * 0.52, 0.12, 0.8), bodyMat);
+          vent.position.set(0, roofTopY + 0.06, vz);
+          bodyGroup.add(vent);
+        }
+      }
+
+      // 5. Front Fascia (matching each real PMPML photo!)
+      // Front black windshield frame & wipers
+      const windshieldFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.94, glassH + 0.1, 0.08),
         darkTrimMat
       );
-      rearBumper.position.set(0, chassisY + 0.12, -length * 0.5 - 0.04);
+      windshieldFrame.position.set(0, chassisY + lowerH + glassH * 0.46, frontZ + 0.01);
+      bodyGroup.add(windshieldFrame);
+
+      const windshieldGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.86, glassH * 0.84, 0.05),
+        glassMat
+      );
+      windshieldGlass.position.set(0, chassisY + lowerH + glassH * 0.5, frontZ + 0.035);
+      bodyGroup.add(windshieldGlass);
+
+      // Wiper blades
+      for (const wx of [-0.3, 0.3]) {
+        const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.03), darkTrimMat);
+        wiper.rotation.z = 0.35;
+        wiper.position.set(wx, chassisY + lowerH + 0.14, frontZ + 0.07);
+        bodyGroup.add(wiper);
+      }
+
+      if (variant === 'ev-white') {
+        // "PMPML" white text on black cowl under windshield
+        const pmpmlTex = makeTextTexture(256, 64, (ctx, w, h) => {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 42px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('PMPML', w / 2, 46);
+        });
+        const cowl = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.1, 0.24),
+          new THREE.MeshBasicMaterial({ map: pmpmlTex })
+        );
+        cowl.position.set(0, chassisY + lowerH - 0.02, frontZ + 0.06);
+        bodyGroup.add(cowl);
+
+        // Slanted black diagonal 3-lamp headlight clusters
+        for (const side of [-1, 1]) {
+          const pod = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.54, 0.06), darkTrimMat);
+          pod.rotation.z = side * 0.42;
+          pod.position.set(side * (width * 0.35), chassisY + 0.36, frontZ + 0.02);
+          bodyGroup.add(pod);
+
+          for (let k = -1; k <= 1; k++) {
+            const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 8), headlightMat);
+            lamp.rotation.x = Math.PI / 2;
+            lamp.position.set(
+              side * (width * 0.35 - k * 0.06),
+              chassisY + 0.36 + k * 0.14,
+              frontZ + 0.04
+            );
+            bodyGroup.add(lamp);
+          }
+        }
+
+        // Green EV license plate
+        const evPlate = makePlateMesh('#16a34a', '#ffffff', 'MH 12', 'EV 7840');
+        evPlate.position.set(0, chassisY + 0.18, frontZ + 0.025);
+        bodyGroup.add(evPlate);
+      } else if (variant === 'blue') {
+        // Blue bus: Red route badge "190" in upper windshield
+        const routeTex = makeTextTexture(128, 64, (ctx, w, h) => {
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 38px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('190', w / 2, 46);
+        });
+        const badge = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.32, 0.16),
+          new THREE.MeshBasicMaterial({ map: routeTex })
+        );
+        badge.position.set(width * 0.25, chassisY + lowerH + glassH - 0.1, frontZ + 0.065);
+        bodyGroup.add(badge);
+
+        // Large black slatted front grille
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(width * 0.48, 0.36, 0.06), darkTrimMat);
+        grille.position.set(0, chassisY + 0.48, frontZ + 0.015);
+        bodyGroup.add(grille);
+
+        // Round headlights in black corner housings
+        for (const side of [-1, 1]) {
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.06), darkTrimMat);
+          housing.position.set(side * (width * 0.36), chassisY + 0.32, frontZ + 0.02);
+          bodyGroup.add(housing);
+
+          const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.05, 10), headlightMat);
+          lamp.rotation.x = Math.PI / 2;
+          lamp.position.set(side * (width * 0.36), chassisY + 0.32, frontZ + 0.045);
+          bodyGroup.add(lamp);
+        }
+
+        // Yellow MH 12 plate
+        const plate = makePlateMesh('#facc15', '#111827', 'MH 12', 'HB 1375');
+        plate.position.set(0, chassisY + 0.16, frontZ + 0.025);
+        bodyGroup.add(plate);
+      } else {
+        // Green bus: 3-bar horizontal slatted grille + dual round headlights
+        const grilleBg = new THREE.Mesh(new THREE.BoxGeometry(width * 0.5, 0.36, 0.05), darkTrimMat);
+        grilleBg.position.set(0, chassisY + 0.46, frontZ + 0.015);
+        bodyGroup.add(grilleBg);
+
+        for (let s = -1; s <= 1; s++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(width * 0.46, 0.045, 0.06), bodyMat);
+          slat.position.set(0, chassisY + 0.46 + s * 0.1, frontZ + 0.025);
+          bodyGroup.add(slat);
+        }
+
+        // Dual round headlights in angled black pods
+        for (const side of [-1, 1]) {
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.06), darkTrimMat);
+          housing.position.set(side * (width * 0.36), chassisY + 0.36, frontZ + 0.02);
+          bodyGroup.add(housing);
+
+          for (const offset of [-0.09, 0.09]) {
+            const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 10), headlightMat);
+            lamp.rotation.x = Math.PI / 2;
+            lamp.position.set(side * (width * 0.36) + offset, chassisY + 0.36, frontZ + 0.045);
+            bodyGroup.add(lamp);
+          }
+        }
+
+        const plate = makePlateMesh('#facc15', '#111827', 'MH 12', 'CNG 92');
+        plate.position.set(0, chassisY + 0.16, frontZ + 0.025);
+        bodyGroup.add(plate);
+      }
+
+      // Rear lights & bumper
+      const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(width + 0.03, 0.24, 0.12), darkTrimMat);
+      rearBumper.position.set(0, chassisY + 0.12, rearZ - 0.02);
       bodyGroup.add(rearBumper);
 
-      // Front LED Route Board ("KATRAJ - SWARGATE")
-      const routeBoard = new THREE.Mesh(
-        new THREE.BoxGeometry(width * 0.56, 0.22, 0.06),
-        ledMat
-      );
-      routeBoard.position.set(0, chassisY + height * 0.85, length * 0.5 + 0.01);
-      bodyGroup.add(routeBoard);
-
-      // Headlights & Taillights
-      const headlightMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xfff3b0,
-        emissiveIntensity: 0.7
-      });
-      const taillightMat = new THREE.MeshStandardMaterial({
-        color: 0xdc2626,
-        emissive: 0xef4444,
-        emissiveIntensity: 0.8
-      });
-
       for (const side of [-1, 1]) {
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.06), headlightMat);
-        hl.position.set(side * (width * 0.34), chassisY + 0.36, length * 0.5 + 0.02);
-        bodyGroup.add(hl);
-
-        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.06), taillightMat);
-        tl.position.set(side * (width * 0.35), chassisY + 0.42, -length * 0.5 - 0.02);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.05), taillightMat);
+        tl.position.set(side * (width * 0.35), chassisY + 0.38, rearZ - 0.02);
         bodyGroup.add(tl);
       }
 
-      // Roof details by bus type
-      if (roofType === 'ev-pod') {
-        const pod = new THREE.Mesh(
-          new THREE.BoxGeometry(width * 0.72, 0.28, length * 0.48),
-          stripeMat
-        );
-        pod.position.set(0, chassisY + height + 0.11, -0.2);
-        pod.castShadow = true;
-        bodyGroup.add(pod);
-      } else if (roofType === 'cng-pods') {
-        for (let i = -1; i <= 1; i++) {
-          const tank = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.18, 0.18, width * 0.76, 8),
-            accentMat
-          );
-          tank.rotation.z = Math.PI / 2;
-          tank.position.set(0, chassisY + height + 0.12, i * 0.65);
-          tank.castShadow = true;
-          bodyGroup.add(tank);
-        }
-      } else if (roofType === 'ac-vents') {
-        const vent = new THREE.Mesh(
-          new THREE.BoxGeometry(width * 0.58, 0.16, length * 0.32),
-          accentMat
-        );
-        vent.position.set(0, chassisY + height + 0.07, 0.2);
-        bodyGroup.add(vent);
-      }
+      // Overhanging "rabbit-ear" black side mirrors
+      addSideMirrors(bodyGroup, width, chassisY, height, length);
 
-      // Low-poly wheels (8-sided cylinder tires)
-      const wheels = [];
-      const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 10);
-      const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.3, 8);
-      const axleZ = [length * 0.31, -length * 0.31];
+      // Dark wheel-well arches & low-poly wheels
+      const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 12);
+      const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.3, 10);
+      const archGeo = new THREE.BoxGeometry(width + 0.03, 0.5, 1.05);
+      const axleZ = [length * 0.3, -length * 0.3];
 
       for (const zPos of axleZ) {
+        const arch = new THREE.Mesh(archGeo, darkTrimMat);
+        arch.position.set(0, 0.45, zPos);
+        bodyGroup.add(arch);
+
         for (const side of [-1, 1]) {
           const wheelGroup = new THREE.Group();
           const tire = new THREE.Mesh(wheelGeo, wheelMat);
@@ -501,62 +690,46 @@
           const rim = new THREE.Mesh(rimGeo, rimMat);
           rim.rotation.z = Math.PI / 2;
           wheelGroup.add(tire, rim);
-          wheelGroup.position.set(side * (width * 0.48), 0.42, zPos);
+          wheelGroup.position.set(side * (width * 0.47), 0.42, zPos);
           group.add(wheelGroup);
-          wheels.push(wheelGroup);
         }
       }
-
-      buses.push({
-        group,
-        bodyGroup,
-        wheels,
-        headlightMat,
-        baseY: 0,
-        phase: config.phase
-      });
 
       return group;
     }
 
-    // 1. EV White (Olectra / Switch e-Bus)
+    // 1. EV White (Olectra Smart e-Bus)
     const evWhiteBus = createLowPolyPMPMLBus({
+      variant: 'ev-white',
       length: 6.2,
       width: 2.05,
       height: 2.25,
       bodyColor: 0xf8fafc,
-      stripeColor: 0x16a34a,
-      accentColor: 0x0284c7,
-      roofType: 'ev-pod',
-      phase: 0
+      beltColor: 0xeab308
     });
     evWhiteBus.position.set(-5.2, 0, 0);
     scene.add(evWhiteBus);
 
-    // 2. Green (PMPML Eco / CNG Bus)
+    // 2. Green (PMPML Green CNG City Bus)
     const greenBus = createLowPolyPMPMLBus({
-      length: 6.4,
-      width: 2.1,
-      height: 2.35,
-      bodyColor: 0x15803d,
-      stripeColor: 0xf1f5f9,
-      accentColor: 0x84cc16,
-      roofType: 'cng-pods',
-      phase: 2.1
+      variant: 'green',
+      length: 6.3,
+      width: 2.08,
+      height: 2.28,
+      bodyColor: 0x22a83a,
+      beltColor: 0xf59e0b
     });
     greenBus.position.set(0, 0, 0);
     scene.add(greenBus);
 
-    // 3. Blue (PMPML Blue City / Midi Bus)
+    // 3. Blue (PMPML Blue City Bus)
     const blueBus = createLowPolyPMPMLBus({
-      length: 5.4,
-      width: 1.98,
-      height: 2.15,
-      bodyColor: 0x1d4ed8,
-      stripeColor: 0xe0f2fe,
-      accentColor: 0x38bdf8,
-      roofType: 'ac-vents',
-      phase: 4.2
+      variant: 'blue',
+      length: 5.8,
+      width: 2.02,
+      height: 2.22,
+      bodyColor: 0x1b75d0,
+      beltColor: 0xfacc15
     });
     blueBus.position.set(5.2, 0, 0);
     scene.add(blueBus);
