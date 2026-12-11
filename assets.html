@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>City Asset Lab — Open Race Pune</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root{--paper:#f3efe6;--ink:#252721;--muted:#77796f;--line:#d8d2c5;--terra:#cc795d;--leaf:#78936f;--card:#fbf9f4;--mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;--serif:'Playfair Display',Georgia,serif}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+    button,a{font:inherit;color:inherit}button{cursor:pointer}.layout{height:100%;display:grid;grid-template-rows:68px 1fr}
+    header{display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(251,249,244,.92);z-index:3}
+    .brand{display:flex;gap:12px;align-items:center}.brand-mark{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:500 13px var(--mono)}.brand strong{font-size:13px;letter-spacing:.04em}.brand small{display:block;color:var(--muted);font:10px var(--mono);margin-top:3px;letter-spacing:.1em;text-transform:uppercase}
+    nav{display:flex;gap:8px}nav a{padding:9px 12px;text-decoration:none;font-size:12px;color:var(--muted);border-radius:8px}nav a:hover,nav a.active{color:var(--ink);background:#eeeadf}
+    main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 350px}.stage{position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#e9e3d6 0,#e2ddcf 54%,#d9d4c7 100%)}#view{position:absolute;inset:0}.eyebrow{font:10px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--terra)}
+    .intro{position:absolute;top:26px;left:30px;z-index:2;pointer-events:none}.intro h1{font:500 clamp(28px,3vw,42px)/1.05 var(--serif);margin:8px 0}.intro p{font-size:12px;color:var(--muted);margin:0;max-width:360px;line-height:1.5}
+    .view-toggle{position:absolute;top:28px;right:28px;z-index:2;display:flex;padding:4px;background:rgba(251,249,244,.88);border:1px solid var(--line);border-radius:10px}.view-toggle button{border:0;background:none;padding:8px 12px;border-radius:7px;font-size:11px;color:var(--muted)}.view-toggle button.active{background:var(--ink);color:#fff}
+    .stage-foot{position:absolute;bottom:22px;left:28px;right:28px;z-index:2;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.stage-foot span{font:10px var(--mono);color:#6f706a;background:rgba(243,239,230,.75);padding:6px 8px;border-radius:5px}
+    aside{background:var(--card);border-left:1px solid var(--line);overflow:auto;padding:24px 22px 28px}.side-heading{display:flex;justify-content:space-between;align-items:center}.side-heading h2{font:500 23px var(--serif);margin:0}.count{font:10px var(--mono);color:var(--muted);border:1px solid var(--line);padding:5px 7px;border-radius:5px}.tabs{display:flex;border-bottom:1px solid var(--line);margin:17px 0 14px}.tabs button{flex:1;border:0;background:none;padding:10px 4px;color:var(--muted);font-size:11px;border-bottom:2px solid transparent}.tabs button.active{color:var(--ink);border-color:var(--terra)}
+    .asset-list{display:grid;gap:7px}.asset{width:100%;text-align:left;display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;background:transparent;border:1px solid transparent;border-radius:9px;padding:9px 8px}.asset:hover{background:#f3f0e8}.asset.selected{background:#f2eee4;border-color:#d9d0bd}.swatch{width:40px;height:38px;border-radius:6px;background:#e9e3d6;display:grid;place-items:center;color:var(--terra);font:14px var(--mono)}.asset b{font-size:11px;font-weight:600;display:block}.asset small{font-size:10px;color:var(--muted);display:block;margin-top:3px}.asset em{font:9px var(--mono);font-style:normal;color:var(--muted)}
+    .divider{height:1px;background:var(--line);margin:18px 0}.section-label{font:10px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 12px}.generator{padding:13px;border:1px solid var(--line);border-radius:10px;background:#f7f4ed}.generator-head{display:flex;justify-content:space-between;align-items:start}.generator h3{font:500 17px var(--serif);margin:0 0 4px}.generator p{font-size:10px;line-height:1.45;color:var(--muted);margin:0}.seed-row{display:grid;grid-template-columns:1fr 86px;gap:8px;align-items:center;margin-top:14px}.seed-row label{font-size:10px;color:var(--muted)}input{min-width:0;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:8px;font:11px var(--mono);color:var(--ink)}.actions{display:flex;gap:7px;margin-top:10px}.primary,.secondary{border-radius:7px;padding:9px 10px;font-size:10px;font-weight:600}.primary{background:var(--ink);border:1px solid var(--ink);color:var(--card);flex:1}.secondary{background:transparent;border:1px solid var(--line)}.primary:hover{background:#45483e}.secondary:hover{background:#eeeadf}.summary{font:10px/1.5 var(--mono);color:var(--muted);margin-top:10px;min-height:15px}.inspector{margin-top:17px;padding-top:14px;border-top:1px solid var(--line)}.inspector h3{font:500 19px var(--serif);margin:0 0 6px}.inspector p{font-size:11px;line-height:1.55;color:var(--muted);margin:0}.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.chips span{font:9px var(--mono);border:1px solid var(--line);border-radius:4px;padding:5px 6px;color:var(--muted)}
+    @media(max-width:900px){main{grid-template-columns:minmax(0,1fr) 310px}header{padding:0 16px}.intro{left:18px}.stage-foot{left:18px;right:18px}}@media(max-width:680px){.layout{grid-template-rows:58px 1fr}header{padding:0 12px}.brand small{display:none}nav a{font-size:10px;padding:8px 7px}main{grid-template-columns:1fr;grid-template-rows:minmax(260px,44vh) 1fr}.stage{min-height:260px}aside{border-left:0;border-top:1px solid var(--line);padding:18px}.intro{top:14px;left:15px}.intro h1{font-size:28px}.intro p{font-size:10px;max-width:250px}.view-toggle{top:14px;right:12px}.view-toggle button{font-size:10px;padding:7px 8px}.stage-foot{bottom:10px;left:12px;right:12px}.stage-foot span{font-size:8px}}
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <header>
+      <div class="brand"><div class="brand-mark">OP</div><div><strong>OPEN RACE PUNE</strong><small>City asset lab</small></div></div>
+      <nav><a href="./map/index.html">Route map</a><a href="./buses.html">Bus garage</a><a class="active" href="./assets.html">Asset lab</a></nav>
+    </header>
+    <main>
+      <section class="stage" aria-label="3D procedural asset preview">
+        <div id="view"></div>
+        <div class="intro"><div class="eyebrow">Procedural generation · Base pack 01</div><h1>Build a Pune<br>street, by seed.</h1><p>Six reusable building forms and six tree forms. Change the seed to generate a new neighborhood arrangement.</p></div>
+        <div class="view-toggle"><button class="active" data-view="gallery">Base assets</button><button data-view="street">Generated street</button></div>
+        <div class="stage-foot"><span id="mode-label">12 base forms · orbit to inspect</span><span>DRAG TO ROTATE · SCROLL TO ZOOM</span></div>
+      </section>
+      <aside>
+        <div class="side-heading"><h2>Asset library</h2><span class="count" id="library-count">12 BASES</span></div>
+        <div class="tabs"><button class="active" data-filter="all">All assets</button><button data-filter="buildings">Buildings</button><button data-filter="trees">Trees</button></div>
+        <div id="asset-list" class="asset-list"></div>
+        <div class="divider"></div>
+        <p class="section-label">Neighborhood generator</p>
+        <div class="generator"><div class="generator-head"><div><h3>Make a new block</h3><p>Choose a seed to repeat the same layout. The base forms stay reusable.</p></div></div>
+          <div class="seed-row"><label for="seed">Generation seed</label><input id="seed" type="number" value="1847" min="1" max="999999" /></div>
+          <div class="actions"><button class="primary" id="generate">Generate street</button><button class="secondary" id="export">Export bases</button></div>
+          <div class="summary" id="summary">Ready · 6 building bases · 6 tree bases</div>
+        </div>
+        <div class="inspector" id="inspector"><h3>Procedural base set</h3><p>Select a form to inspect its role and construction rules. The generator combines these same base shapes with controlled variation in height, facade, and canopy.</p><div class="chips"><span>SEEDABLE</span><span>MODULAR</span><span>LOW POLY</span></div></div>
+      </aside>
+    </main>
+  </div>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"}}</script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const buildings = [
+      {id:'wada', name:'Pune Wada', type:'Building', tag:'COURTYARD HOME', color:0xd79a72, desc:'A compact two-storey timber-and-plaster home with a tiled pitched roof and shaded entry. Use for older inner-neighborhood streets.', floors:2},
+      {id:'shop', name:'Market Shop', type:'Building', tag:'GROUND-FLOOR SHOP', color:0xd7bb83, desc:'Narrow mixed-use frontage with a shop awning below simple residential floors. Good for busy junctions and bazaar streets.', floors:3},
+      {id:'walkup', name:'Walk-up Flats', type:'Building', tag:'RESIDENTIAL BLOCK', color:0xd8d2c1, desc:'A repeatable mid-rise apartment slab with balconies, recessed windows, and a flat parapet roof.', floors:5},
+      {id:'tower', name:'Katraj Tower', type:'Building', tag:'HIGH-RISE', color:0xa9c1bf, desc:'A slender modern residential tower with a simple service core and stacked balcony bands. Height varies by seed.', floors:12},
+      {id:'bungalow', name:'Garden Bungalow', type:'Building', tag:'DETACHED HOME', color:0xe1c9a0, desc:'A low bungalow with a broad hipped roof, front porch, and small compound wall for leafy residential pockets.', floors:1},
+      {id:'school', name:'School / Office', type:'Building', tag:'CIVIC BUILDING', color:0xc3c9b4, desc:'A broad institutional block with a central entrance, repeated windows, and a covered front colonnade.', floors:4},
+      {id:'neem', name:'Neem Canopy', type:'Tree', tag:'BROAD CANOPY', color:0x7e9b6d, desc:'Wide, layered foliage over a sturdy trunk. Suitable for shaded sidewalks and larger road verges.', floors:0},
+      {id:'round', name:'Rain Tree', type:'Tree', tag:'ROUND CROWN', color:0x91a978, desc:'A rounded dense crown with overlapping foliage clusters; creates a familiar Pune avenue rhythm.', floors:0},
+      {id:'palm', name:'Roadside Palm', type:'Tree', tag:'TALL PALM', color:0x769270, desc:'A narrow trunk and radial fronds for gateways, medians, and open corners.', floors:0},
+      {id:'flower', name:'Gulmohar', type:'Tree', tag:'FLOWERING TREE', color:0xc97862, desc:'An airy crown with warm flowering clusters to add seasonal color without changing the street footprint.', floors:0},
+      {id:'young', name:'Young Sapling', type:'Tree', tag:'SMALL TREE', color:0xa7b887, desc:'A small planted sapling with a protected base. Use along newer roads and bus-stop edges.', floors:0},
+      {id:'avenue', name:'Avenue Tree', type:'Tree', tag:'TALL SHADE TREE', color:0x718b68, desc:'A taller narrow street tree with a lifted crown that keeps sight lines clear near intersections.', floors:0}
+    ];
+
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe2ddcf); scene.fog = new THREE.Fog(0xe2ddcf, 70, 150);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 300); camera.position.set(29, 30, 38);
+    const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+    document.querySelector('#view').appendChild(renderer.domElement);
+    const orbit = new OrbitControls(camera, renderer.domElement); orbit.target.set(0,1,0); orbit.enableDamping=true; orbit.maxPolarAngle=Math.PI*.48; orbit.minDistance=15; orbit.maxDistance=90;
+    scene.add(new THREE.HemisphereLight(0xfff6e6,0x858273,2.1));
+    const sun = new THREE.DirectionalLight(0xffe5bf,3.1); sun.position.set(-24,42,20); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(250,250),new THREE.MeshStandardMaterial({color:0xe3dece,roughness:1})); ground.rotation.x=-Math.PI/2; ground.position.y=-.08; ground.receiveShadow=true; scene.add(ground);
+    const grid = new THREE.GridHelper(200,80,0xc9c2b3,0xd5cfc2); grid.position.y=-.045; scene.add(grid);
+    const ink = new THREE.LineBasicMaterial({color:0x3a3832,transparent:true,opacity:.56});
+    const made=[]; let selected='wada', currentView='gallery', filter='all'; let seed=1847;
+    const filteredAssets=()=>filter==='all'?buildings:buildings.filter(d=>filter==='buildings'?d.type==='Building':d.type==='Tree');
+    const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+    function box(parent,w,h,d,material,x=0,y=h/2,z=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);outline(mesh);return mesh}
+    function outline(mesh){const edges=new THREE.EdgesGeometry(mesh.geometry,28);const line=new THREE.LineSegments(edges,ink);line.position.copy(mesh.position);line.rotation.copy(mesh.rotation);line.scale.copy(mesh.scale);mesh.parent.add(line)}
+    function roof(parent,w,d,y,color=0xc97c5e,pitched=true){const m=mat(color);if(pitched){const g=new THREE.ConeGeometry(Math.max(w,d)*.78,Math.max(1.4,Math.min(w,d)*.5),4);g.rotateY(Math.PI/4);const o=new THREE.Mesh(g,m);o.scale.set(1,1,Math.max(.4,d/w));o.position.set(0,y,0);o.castShadow=true;parent.add(o);outline(o)}else box(parent,w+.3,.65,d+.3,mat(color),0,y,0)}
+    function windows(parent,w,h,d,floors,cols,color=0x405154){const windowMat=mat(color,.45),frame=mat(0xf2e9d7);for(let f=0;f<floors;f++)for(let c=0;c<cols;c++){const x=-w/2+w*(c+1)/(cols+1),y=.95+f*(h/floors);box(parent,Math.min(1.05,w/(cols+1)*.5),Math.min(1.15,h/floors*.52),.12,frame,x,y,-d/2-.065);box(parent,Math.min(.82,w/(cols+1)*.38),Math.min(.92,h/floors*.43),.08,windowMat,x,y,-d/2-.14);if(['walkup','tower'].includes(parent.userData.kind))box(parent,Math.min(1.4,w/(cols+1)*.72),.12,.35,mat(0xddd4c4),x,y-.55,-d/2-.22)}}
+    function makeBuilding(def,rng=()=>.5){const g=new THREE.Group();g.userData.kind=def.id;const cream=mat(def.color),trim=mat(0xeee5d2),terra=mat(0xc9795c);let w=7,d=6,h=def.floors*2.2;
+      if(def.id==='wada'){w=7;d=6;h=4.4;box(g,w,h,d,cream,0,h/2);box(g,w+.4,.2,.2,terra,0,1,-d/2-.12);roof(g,w,d,h+.9,0xc9785c,true);box(g,1.5,2.6,.18,mat(0x6c493a),0,1.3,-d/2-.13);windows(g,w,h,d,2,4)}
+      if(def.id==='shop'){w=6.5;d=5.5;h=6.4;box(g,w,h,d,cream,0,h/2);box(g,w+.1,1.9,.18,mat(0xa85e43),0,1,-d/2-.13);box(g,w+.7,.3,.9,terra,0,2.15,-d/2-.48);windows(g,w,h,d,3,4);box(g,w+1,.25,.6,trim,0,3.1,-d/2-.4)}
+      if(def.id==='walkup'){w=8;d=6;h=11;box(g,w,h,d,cream,0,h/2);box(g,w+.35,.38,d+.25,terra,0,h+.19,0);windows(g,w,h,d,5,4);box(g,1.6,2.3,.14,mat(0x554c40),0,1.15,-d/2-.1)}
+      if(def.id==='tower'){w=6.2;d=6;h=25;box(g,w,h,d,cream,0,h/2);box(g,1.7,h+.5,1.8,mat(0xd1c7b5),0,h/2,0);windows(g,w,h,d,12,3,0x425d61);for(let f=1;f<12;f++)box(g,w+.15,.12,d+.15,terra,0,f*2.05,0)}
+      if(def.id==='bungalow'){w=7;d=7;h=3.4;box(g,w,h,d,cream,0,h/2);roof(g,w+1,d+1,h+1.25,0xc87559,true);box(g,1.7,2.2,.18,mat(0x775847),0,1.1,-d/2-.13);windows(g,w,h,d,1,3);box(g,9,.55,1.2,trim,0,.27,-d/2-2)}
+      if(def.id==='school'){w=10;d=7;h=8.8;box(g,w,h,d,cream,0,h/2);box(g,w+.4,.35,d+.3,mat(0xc5ae82),0,h+.18,0);windows(g,w,h,d,4,5);for(let c=-2;c<=2;c++)box(g,.24,3.2,.28,trim,c*1.85,1.6,-d/2-.28);box(g,2.4,3,.22,terra,0,1.5,-d/2-.16)}
+      g.scale.setScalar(.84+rng()*.32);return g;
+    }
+    function leaf(parent,x,y,z,r,color,shape='sphere'){const geo=shape==='cone'?new THREE.ConeGeometry(r,r*2.8,7):new THREE.IcosahedronGeometry(r,1);const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.castShadow=true;parent.add(m);outline(m)}
+    function makeTree(def,rng=()=>.5){const g=new THREE.Group(),trunk=mat(0x72533b),leafMat=def.color;let height=7, radius=2.6; if(def.id==='young'){height=3.2;radius=1.35}if(def.id==='avenue'){height=9.5;radius=2.1}if(def.id==='palm'){height=9;radius=2.8}if(def.id==='flower'){height=6.5;radius=2.7}box(g,.55,height*.58,.55,trunk,0,height*.29,0);
+      if(def.id==='palm'){const top=height*.72;for(let i=0;i<9;i++){const a=i*Math.PI*2/9;const fr=new THREE.Mesh(new THREE.ConeGeometry(.34,4.4,5),mat(leafMat));fr.position.set(Math.cos(a)*1.45,top-.55,Math.sin(a)*1.45);fr.rotation.z=-Math.cos(a)*.65;fr.rotation.x=Math.sin(a)*.65;fr.castShadow=true;g.add(fr);outline(fr)}leaf(g,0,top,0,.7,0x899a66)}else{const count=def.id==='young'?5:8;for(let i=0;i<count;i++){const a=i*Math.PI*2/count,rr=radius*(.25+rng()*.36),x=Math.cos(a)*radius*.55,z=Math.sin(a)*radius*.55,y=height*.68+(rng()-.5)*1.2;leaf(g,x,y,z,rr,def.color,def.id==='avenue'?'cone':'sphere')}leaf(g,0,height*.73,0,radius*.72,def.color)}
+      if(def.id==='flower')for(let i=0;i<5;i++){const a=i*Math.PI*2/5;leaf(g,Math.cos(a)*1.1,height*.78,Math.sin(a)*1.1,.48,0xe1a07c)}g.scale.setScalar(.88+rng()*.24);return g;
+    }
+    function mulberry(a){return()=>{let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+    function clearMade(){for(const o of made){scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&!n.material.userData.shared)n.material.dispose()})}made.length=0}
+    function addAsset(id,x,z,rng=()=>.5,scale=1){const def=buildings.find(d=>d.id===id)||buildings[0];const obj=def.type==='Building'?makeBuilding(def,rng):makeTree(def,rng);obj.position.set(x,0,z);obj.scale.multiplyScalar(scale);scene.add(obj);made.push(obj);return obj}
+    function showGallery(){clearMade();const shown=filteredAssets();const cols=6;shown.forEach((d,i)=>{const x=(i%cols-2.5)*10,z=d.type==='Building'?-5:11;addAsset(d.id,x,z,()=>.52,.82);const pad=new THREE.Mesh(new THREE.BoxGeometry(8,.12,8),mat(0xeee9dd));pad.position.set(x,.02,z);pad.receiveShadow=true;scene.add(pad);made.push(pad)});camera.position.set(29,30,38);orbit.target.set(0,2,1);document.querySelector('#mode-label').textContent=`${shown.length} ${filter==='all'?'base forms':filter} · orbit to inspect`;}
+    function showStreet(){clearMade();const random=mulberry(seed);const roadMat=mat(0x34363a);const road=new THREE.Mesh(new THREE.BoxGeometry(8,.14,100),roadMat);road.position.y=.04;scene.add(road);made.push(road);for(let z=-45;z<=45;z+=8){for(const side of [-1,1]){const x=side*(7+random()*5),b=buildings[Math.floor(random()*6)],tree=buildings[6+Math.floor(random()*6)];addAsset(b.id,x,z+(random()-.5)*3,random,.8+random()*.3);if(random()>.24)addAsset(tree.id,side*(3.7+random()*1.1),z+4,random,.7+random()*.55)}}camera.position.set(35,38,45);orbit.target.set(0,3,0);document.querySelector('#mode-label').textContent=`Seed ${seed} · ${made.filter(x=>x.isGroup).length} generated forms`;document.querySelector('#summary').textContent=`Generated · seed ${seed} · ${made.filter(x=>x.isGroup).length} reusable forms`}
+    function setView(view){currentView=view;document.querySelectorAll('.view-toggle button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));if(view==='gallery')showGallery();else showStreet()}
+    const list=document.querySelector('#asset-list');function renderList(){const visible=filteredAssets();list.innerHTML='';visible.forEach(d=>{const b=document.createElement('button');b.className='asset'+(selected===d.id?' selected':'');b.innerHTML=`<span class="swatch" style="color:#${d.color.toString(16).padStart(6,'0')}">✳</span><span><b>${d.name}</b><small>${d.type} · ${d.tag.toLowerCase()}</small></span><em>${d.type==='Building'?`${d.floors}F`:'TREE'}</em>`;b.onclick=()=>{selected=d.id;renderList();document.querySelector('#inspector').innerHTML=`<h3>${d.name}</h3><p>${d.desc}</p><div class="chips"><span>${d.type.toUpperCase()}</span><span>${d.tag}</span><span>${d.type==='Building'?`${d.floors} FLOORS`:'VEGETATION'}</span></div>`;if(currentView==='gallery')setView('gallery')};list.appendChild(b)})}
+    document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelector('#library-count').textContent=`${filteredAssets().length} BASES`;renderList();if(currentView==='gallery')showGallery()});
+    document.querySelectorAll('.view-toggle button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+    document.querySelector('#generate').onclick=()=>{seed=Math.abs(parseInt(document.querySelector('#seed').value,10)||1);document.querySelector('#seed').value=seed;setView('street')};
+    document.querySelector('#export').onclick=()=>{const pack={name:'Open Race Pune procedural base pack',version:1,seedable:true,buildings:buildings.filter(d=>d.type==='Building').map(({id,name,tag,floors,desc})=>({id,name,tag,floors,desc})),trees:buildings.filter(d=>d.type==='Tree').map(({id,name,tag,desc})=>({id,name,tag,desc}))};const url=URL.createObjectURL(new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='open-race-pune-base-assets.json';a.click();URL.revokeObjectURL(url);document.querySelector('#summary').textContent='Exported · 6 building bases · 6 tree bases'};
+    document.querySelector('#seed').addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('#generate').click()});
+    renderList();showGallery();
+    const resize=()=>{const r=document.querySelector('#view').getBoundingClientRect();camera.aspect=r.width/r.height;camera.updateProjectionMatrix();renderer.setSize(r.width,r.height)};new ResizeObserver(resize).observe(document.querySelector('#view'));resize();
+    renderer.setAnimationLoop(()=>{orbit.update();renderer.render(scene,camera)});
+  </script>
+</body>
+</html>

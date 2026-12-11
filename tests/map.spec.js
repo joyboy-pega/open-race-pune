@@ -20,6 +20,8 @@ test('map boots with Rapier, post-processing, meshoptimizer, and thin outlines',
   expect(diagnostics.boundaryColliderCount).toBeGreaterThan(100);
   expect(diagnostics.outlinedMeshCount).toBeGreaterThan(100);
 
+  await page.screenshot({ path: 'test-results/island-overview.png' });
+
   await page.getByRole('button', { name: 'Drive' }).click();
   await page.locator('#t-gas').dispatchEvent('pointerdown');
   await page.waitForTimeout(750);
