@@ -682,7 +682,14 @@
 
     const ground = new THREE.Mesh(
       groundGeo,
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0.0 })
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.96,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: 2,
+        polygonOffsetUnits: 2
+      })
     );
     ground.position.set(0, 0, 1250);
     ground.receiveShadow = true;
@@ -719,7 +726,7 @@
         uvs.push(0, t * 115, 1, t * 115);
         if (i < segments) {
           const base = i * 2;
-          indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+          indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
         }
       }
       const geo = new THREE.BufferGeometry();
@@ -762,16 +769,16 @@
     roadTex.anisotropy = 8;
 
     const roadMesh = new THREE.Mesh(
-      buildRibbonGeometry(routeCurve, ROAD_WIDTH, SAMPLES, 0.08),
-      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92 })
+      buildRibbonGeometry(routeCurve, ROAD_WIDTH, SAMPLES, 0.24),
+      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92, side: THREE.DoubleSide })
     );
     roadMesh.receiveShadow = true;
     scene.add(roadMesh);
 
     // Cream Sidewalks
     const sidewalkMesh = new THREE.Mesh(
-      buildRibbonGeometry(routeCurve, ROAD_WIDTH + 8, SAMPLES, 0.02),
-      new THREE.MeshStandardMaterial({ color: 0xE5DFD3, roughness: 0.95 })
+      buildRibbonGeometry(routeCurve, ROAD_WIDTH + 8, SAMPLES, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0xDFD8CA, roughness: 0.95, side: THREE.DoubleSide })
     );
     sidewalkMesh.receiveShadow = true;
     scene.add(sidewalkMesh);
@@ -787,7 +794,7 @@
     const flyoverCurve = new THREE.CatmullRomCurve3(flyoverPts);
     const flyoverDeck = addInk(new THREE.Mesh(
       buildRibbonGeometry(flyoverCurve, 9.5, 32, 0.2),
-      new THREE.MeshStandardMaterial({ color: 0xD5D0C7, roughness: 0.9 })
+      new THREE.MeshStandardMaterial({ color: 0xD5D0C7, roughness: 0.9, side: THREE.DoubleSide })
     ), 25);
     flyoverDeck.castShadow = true;
     scene.add(flyoverDeck);
@@ -1321,11 +1328,16 @@
     });
     scene.add(bus);
 
+    const startPt = routeCurve.getPointAt(0.01);
+    const startTan = routeCurve.getTangentAt(0.01).normalize();
+    const startHeading = Math.atan2(startTan.x, startTan.z);
+
     const vehicle = {
-      pos: roadWaypoints[0].clone().add(new THREE.Vector3(3.5, 0, 12)),
-      heading: 0, speed: 0, maxSpeed: 42, accel: 24, brake: 36, progressT: 0, checkpointsPassed: 0
+      pos: startPt.clone(),
+      heading: startHeading, speed: 0, maxSpeed: 42, accel: 24, brake: 36, progressT: 0, checkpointsPassed: 0
     };
     bus.position.copy(vehicle.pos);
+    bus.rotation.y = vehicle.heading;
 
     applyTimePreset('day');
 
