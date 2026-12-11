@@ -291,8 +291,7 @@
     <div class="badge">NH 60 • Pune Miniature</div>
     <h1>Swargate → Katraj</h1>
     <p>
-      Warm ink-illustrated Pune corridor: Swargate Chowk &amp; Flyover, Market Yard,
-      Padmavati &amp; Taljai Tekdi, KK Market, Balajinagar &amp; Katraj Lake.
+      Swargate PMPML Bus Stand to Katraj via Satara Road, with named corridor bus stops.
     </p>
     <div class="controls-hint" id="controls-hint">
       DRAG • ORBIT &nbsp;/&nbsp; SCROLL • ZOOM &nbsp;/&nbsp; RIGHT-DRAG • PAN
@@ -309,7 +308,7 @@
     <div class="toolbar-row">
       <div class="mode-bar">
         <button class="btn active" id="btn-orbit">Orbit</button>
-        <button class="btn" id="btn-tour">Flyover</button>
+        <button class="btn" id="btn-tour">Tour</button>
         <button class="btn" id="btn-drive">Drive</button>
       </div>
       <div class="mode-bar">
@@ -327,7 +326,7 @@
       <canvas id="minimap" width="146" height="220"></canvas>
       <div class="minimap-label">
         <span>KATRAJ</span>
-        <span>5.85 KM</span>
+      <span>5.46 KM</span>
       </div>
     </div>
   </div>
@@ -357,10 +356,6 @@
       <div class="stat">
         <span class="stat-label">Speed</span>
         <span class="stat-value"><span id="hud-speed">0</span> <small style="font-size:10px;color:var(--muted)">km/h</small></span>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Elev</span>
-        <span class="stat-value"><span id="hud-elev">574</span> <small style="font-size:10px;color:var(--muted)">m</small></span>
       </div>
       <div class="stat">
         <span class="stat-label">Stops</span>
@@ -396,11 +391,9 @@
     // -------------------------------------------------------------------------
     const ORIGIN_LAT = 18.501736;
     const ORIGIN_LON = 73.856375;
-    const BASE_ELEV = 570.0;
     const METERS_PER_DEG_LAT = 111132;
     const METERS_PER_DEG_LON = 111320 * Math.cos((ORIGIN_LAT * Math.PI) / 180);
     const MAP_SCALE = 0.50;
-    const ELEV_SCALE = 0.90;
 
     function gpsToWorld(lat, lon, y = 0) {
       return new THREE.Vector3(
@@ -408,10 +401,6 @@
         y,
         (ORIGIN_LAT - lat) * METERS_PER_DEG_LAT * MAP_SCALE
       );
-    }
-
-    function elevToY(elevMeters) {
-      return (elevMeters - BASE_ELEV) * ELEV_SCALE;
     }
 
     // -------------------------------------------------------------------------
@@ -564,33 +553,33 @@
     }
 
     // -------------------------------------------------------------------------
-    // 4. 100% REAL-WORLD SATARA ROAD (NH 60) SPLINE FROM OSRM + OPEN-METEO
-    //    55 [lat, lon, elevationMetersASL] points (5,845.3 m; 570 m -> 659 m)
+    // 4. Swargate Bus Stand to Katraj-Sarpodyan Bus Depot GPS route points.
+    // Maha Metro lists this Swargate–Katraj Bus Depot corridor at about 5.464 km.
     // -------------------------------------------------------------------------
-    const SATARA_REAL_3D = [
-      [18.501736, 73.856375, 574.0], [18.501248, 73.856123, 577.0], [18.501153, 73.855425, 577.0],
-      [18.501280, 73.854253, 575.0], [18.501306, 73.854045, 570.0], [18.500710, 73.854012, 571.0],
-      [18.500438, 73.854019, 571.0], [18.499839, 73.853933, 573.0], [18.499386, 73.853956, 573.0],
-      [18.497756, 73.854101, 578.0], [18.497351, 73.854179, 577.0], [18.497290, 73.854225, 577.0],
-      [18.497094, 73.854641, 577.0], [18.496989, 73.855436, 580.0], [18.496767, 73.857273, 581.0],
-      [18.496706, 73.857828, 580.0], [18.496522, 73.858120, 581.0], [18.495900, 73.858133, 581.0],
-      [18.494978, 73.858101, 581.0], [18.494059, 73.857995, 583.0], [18.493260, 73.857876, 584.0],
-      [18.492412, 73.857801, 588.0], [18.491500, 73.857777, 589.0], [18.490824, 73.857738, 590.0],
-      [18.489957, 73.857661, 589.0], [18.489115, 73.857549, 590.0], [18.487905, 73.857544, 591.0],
-      [18.486926, 73.857620, 593.0], [18.485914, 73.857683, 592.0], [18.484988, 73.857695, 594.0],
-      [18.484152, 73.857623, 595.0], [18.483332, 73.857486, 597.0], [18.482555, 73.857366, 598.0],
-      [18.481672, 73.857324, 598.0], [18.481055, 73.857308, 598.0], [18.479188, 73.857334, 603.0],
-      [18.478538, 73.857320, 604.0], [18.477521, 73.857267, 601.0], [18.477087, 73.857101, 599.0],
-      [18.476503, 73.856646, 604.0], [18.475923, 73.856389, 604.0], [18.474981, 73.856382, 607.0],
-      [18.473562, 73.856465, 606.0], [18.471218, 73.857028, 611.0], [18.468867, 73.857647, 617.0],
-      [18.466599, 73.857952, 625.0], [18.463581, 73.858221, 631.0], [18.462136, 73.858194, 635.0],
-      [18.460274, 73.858113, 641.0], [18.459307, 73.858086, 643.0], [18.458608, 73.858129, 652.0],
-      [18.456745, 73.858566, 657.0], [18.455623, 73.858742, 659.0], [18.455174, 73.858837, 659.0],
-      [18.455019, 73.858829, 659.0]
+    const SATARA_ROUTE_GPS = [
+      [18.50009, 73.85839], [18.501248, 73.856123], [18.501153, 73.855425],
+      [18.501280, 73.854253], [18.501306, 73.854045], [18.500710, 73.854012],
+      [18.500438, 73.854019], [18.499839, 73.853933], [18.499386, 73.853956],
+      [18.497756, 73.854101], [18.497351, 73.854179], [18.497290, 73.854225],
+      [18.497094, 73.854641], [18.496989, 73.855436], [18.496767, 73.857273],
+      [18.496706, 73.857828], [18.496522, 73.858120], [18.495900, 73.858133],
+      [18.494978, 73.858101], [18.494059, 73.857995], [18.493260, 73.857876],
+      [18.492412, 73.857801], [18.491500, 73.857777], [18.490824, 73.857738],
+      [18.489957, 73.857661], [18.489115, 73.857549], [18.487905, 73.857544],
+      [18.486926, 73.857620], [18.485914, 73.857683], [18.484988, 73.857695],
+      [18.484152, 73.857623], [18.483332, 73.857486], [18.482555, 73.857366],
+      [18.481672, 73.857324], [18.481055, 73.857308], [18.479188, 73.857334],
+      [18.478538, 73.857320], [18.477521, 73.857267], [18.477087, 73.857101],
+      [18.476503, 73.856646], [18.475923, 73.856389], [18.474981, 73.856382],
+      [18.473562, 73.856465], [18.471218, 73.857028], [18.468867, 73.857647],
+      [18.466599, 73.857952], [18.463581, 73.858221], [18.462136, 73.858194],
+      [18.460274, 73.858113], [18.459307, 73.858086], [18.458608, 73.858129],
+      [18.456745, 73.858566], [18.455623, 73.858742], [18.455174, 73.858837],
+      [18.455254, 73.859242]
     ];
 
-    const roadWaypoints = SATARA_REAL_3D.map(([lat, lon, elev]) =>
-      gpsToWorld(lat, lon, elevToY(elev))
+    const roadWaypoints = SATARA_ROUTE_GPS.map(([lat, lon]) =>
+      gpsToWorld(lat, lon, 0)
     );
 
     const routeCurve = new THREE.CatmullRomCurve3(roadWaypoints, false, 'catmullrom', 0.35);
@@ -617,62 +606,25 @@
     }
 
     // -------------------------------------------------------------------------
-    // 5. ELEVATION-CONFORMING PAPER TERRAIN, TALJAI TEKDI & KATRAJ LAKE
+    // 5. FLAT PAPER GROUND & KATRAJ LAKE
     // -------------------------------------------------------------------------
     const taljaiCenter = gpsToWorld(18.4755, 73.8390, 0);
-    const katrajLakePos = gpsToWorld(18.4529, 73.8565, elevToY(659.0) + 0.08);
+    // Katraj Lake sits east of the Satara Road corridor (about 18.4536, 73.8616).
+    // Keep the lake at its real location instead of pulling it onto the road.
+    const katrajLakePos = gpsToWorld(18.4536, 73.86162, 0);
 
     const groundGeo = new THREE.PlaneGeometry(3600, 4200, 100, 120);
     groundGeo.rotateX(-Math.PI / 2);
     const gPos = groundGeo.attributes.position;
     const gColors = new Float32Array(gPos.count * 3);
     const colPaper = new THREE.Color(0xEDE6D8);
-    const colLeaf = new THREE.Color(0xA6BE96);
-    const colHill = new THREE.Color(0x8EAD83);
     const colTmp = new THREE.Color();
 
     for (let i = 0; i < gPos.count; i++) {
       const gx = gPos.getX(i);
       const gz = gPos.getZ(i) + 1250;
-      const { pt: nearRoad, dist } = getNearestRoadPoint(gx, gz);
-      const baseSlopeY = nearRoad.y - 0.18;
-
-      let hillOffset = 0;
-      let leafWeight = 0.0;
-
-      // Taljai Tekdi on the West
-      const dxT = (gx - taljaiCenter.x) / 380;
-      const dzT = (gz - taljaiCenter.z) / 540;
-      const dT = dxT * dxT + dzT * dzT;
-      if (dT < 1.3) {
-        const h = Math.pow(1.3 - dT, 1.35) * 76;
-        hillOffset += h;
-        leafWeight = Math.min(1, 0.45 + h / 35);
-      }
-
-      // Katraj Ghat foothills in the South
-      if (gz > 2620) {
-        const ghat = (gz - 2620) / 720;
-        hillOffset += ghat * ghat * 68 + Math.sin(gx * 0.008) * 12 * ghat;
-        leafWeight = Math.min(1, 0.35 + ghat);
-      }
-
-      // Eastern ridge
-      const dxE = (gx - 950) / 380;
-      const dzE = (gz - 1600) / 680;
-      const dE = dxE * dxE + dzE * dzE;
-      if (dE < 1.1) {
-        hillOffset += (1.1 - dE) * 32;
-        leafWeight = Math.max(leafWeight, 0.55);
-      }
-
-      // Smoothly flatten hills near Satara Road so road never clips or floats
-      const corridorBlend = THREE.MathUtils.smoothstep(dist, 24, 110);
-      const y = baseSlopeY + hillOffset * corridorBlend;
-      leafWeight *= corridorBlend;
-
-      gPos.setY(i, y);
-      colTmp.copy(colPaper).lerp(hillOffset > 16 ? colHill : colLeaf, leafWeight);
+      gPos.setY(i, 0);
+      colTmp.copy(colPaper);
       gColors[i * 3] = colTmp.r;
       gColors[i * 3 + 1] = colTmp.g;
       gColors[i * 3 + 2] = colTmp.b;
@@ -710,7 +662,7 @@
     scene.add(katrajLake);
 
     // -------------------------------------------------------------------------
-    // 6. PALE STONE-GREY ROADS, ZEBRA CROSSINGS & SWARGATE FLYOVER
+    // 6. LEVEL SATARA ROAD DRIVE SURFACE
     // -------------------------------------------------------------------------
     function buildRibbonGeometry(curve, width, segments, yOffset = 0) {
       const positions = [], uvs = [], indices = [];
@@ -783,65 +735,16 @@
     sidewalkMesh.receiveShadow = true;
     scene.add(sidewalkMesh);
 
-    // Swargate Elevated Flyover (Cream Concrete + Ink Outlines)
-    const flyoverPts = [];
-    for (let i = 0; i <= 12; i++) {
-      const fT = 0.025 + (i / 12) * 0.095;
-      const p = routeCurve.getPointAt(fT);
-      const arch = Math.sin((i / 12) * Math.PI);
-      flyoverPts.push(new THREE.Vector3(p.x - 16, p.y + arch * 6.8 + 0.3, p.z));
-    }
-    const flyoverCurve = new THREE.CatmullRomCurve3(flyoverPts);
-    const flyoverDeck = addInk(new THREE.Mesh(
-      buildRibbonGeometry(flyoverCurve, 9.5, 32, 0.2),
-      new THREE.MeshStandardMaterial({ color: 0xD5D0C7, roughness: 0.9, side: THREE.DoubleSide })
-    ), 25);
-    flyoverDeck.castShadow = true;
-    scene.add(flyoverDeck);
-
-    const pierMat = new THREE.MeshStandardMaterial({ color: 0xEAE4D7, roughness: 0.85 });
-    for (let i = 2; i <= 10; i += 2) {
-      const p = flyoverPts[i];
-      const pier = addInk(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, p.y, 10), pierMat));
-      pier.position.set(p.x, p.y * 0.5, p.z);
-      pier.castShadow = true;
-      scene.add(pier);
-    }
-
-    // Cross-roads + Zebra Crossings aligned to real road elevation
-    const crossRoadMat = new THREE.MeshStandardMaterial({ color: 0x4A4E59, roughness: 0.9 });
-    const zebraMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.9 });
-    function addFeederRoad(lat, lon, length, width, rotY) {
-      const tmp = gpsToWorld(lat, lon, 0);
-      const { pt: nearRoad } = getNearestRoadPoint(tmp.x, tmp.z);
-      const pos = new THREE.Vector3(tmp.x, nearRoad.y + 0.02, tmp.z);
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(length, 0.14, width), crossRoadMat);
-      mesh.position.copy(pos);
-      mesh.rotation.y = rotY;
-      mesh.receiveShadow = true;
-      scene.add(mesh);
-
-      for (let z = -8; z <= 8; z += 2.2) {
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.05, 3.2), zebraMat);
-        stripe.position.set(pos.x + z, pos.y + 0.11, pos.z + 10);
-        scene.add(stripe);
-      }
-    }
-    addFeederRoad(18.5018, 73.8562, 460, 16, 0.14);
-    addFeederRoad(18.4868, 73.8615, 560, 14, -0.08);
-    addFeederRoad(18.4732, 73.8565, 380, 12, 0.22);
-    addFeederRoad(18.4568, 73.8610, 520, 16, -0.12);
-
     // -------------------------------------------------------------------------
     // 7. ROUNDABOUT GARDENS, PARKS, SHANKAR MAHARAJ MATH & LANDMARKS
     // -------------------------------------------------------------------------
     const LANDMARKS = [
-      { name: 'Swargate Hub', t: 0.01, gps: '18.5018° N, 73.8562° E', desc: 'Jedhe Chowk Flyover, Swargate PMPML Terminus & Fountain Roundabout.' },
-      { name: 'Market Yard (Gultekdi)', t: 0.30, gps: '18.4868° N, 73.8683° E', desc: 'Terracotta-roofed wholesale market halls east of Satara Road.' },
+      { name: 'Swargate Bus Stand', t: 0.01, gps: '18.5001° N, 73.8584° E', desc: 'Start at the Swargate PMPML / MSRTC bus stand on Satara Road.' },
+      { name: 'Market Yard (Gultekdi)', t: 0.30, gps: '18.4881° N, 73.8576° E', desc: 'Market Yard station and the Gultekdi wholesale market area.' },
       { name: 'Padmavati & Taljai Tekdi', t: 0.48, gps: '18.4795° N, 73.8540° E', desc: 'Shankar Maharaj Math, Padmavati Park & Taljai Hill rising to the west.' },
       { name: 'KK Market Chowk', t: 0.62, gps: '18.4732° N, 73.8530° E', desc: 'Busy Dhankawadi–Bibwewadi commercial square & Rainbow BRTS station.' },
       { name: 'Balajinagar', t: 0.80, gps: '18.4615° N, 73.8515° E', desc: 'Student & residential quarter leading toward Katraj.' },
-      { name: 'Katraj Chowk & Lake', t: 0.985, gps: '18.4544° N, 73.8612° E', desc: 'Katraj Dairy, Rajiv Gandhi Zoological Park & Katraj Lake.' }
+      { name: 'Katraj-Sarpodyan Bus Depot', t: 0.985, gps: '18.4553° N, 73.8592° E', desc: 'Finish at the Katraj-Sarpodyan PMPML bus depot.' }
     ];
 
     // Circular Park / Fountain Gardens (like Coimbatore screenshot!)
@@ -887,7 +790,7 @@
     addCircularGarden(18.4564, 73.8626, 19, true);  // Katraj Chowk Garden
 
     // Swargate PMPML Bus Terminus Canopy (Terracotta Roof + Cream Columns)
-    const swargateBase = gpsToWorld(18.5012, 73.8580, elevToY(577));
+    const swargateBase = gpsToWorld(18.5012, 73.8580, 0);
     const depotRoof = addInk(new THREE.Mesh(
       new THREE.BoxGeometry(34, 1.0, 56),
       new THREE.MeshStandardMaterial({ color: 0xD98B70, roughness: 0.7 })
@@ -938,10 +841,27 @@
     tShikhara.castShadow = true;
     scene.add(tBase, tShikhara);
 
-    // 12 Rainbow BRTS Stations (Ink-outlined cream & terracotta shelters)
+    // Named PMPML corridor stops in north-to-south order from the route listing.
+    // Stop signs follow the road spline; t positions are visual placements, not survey GPS.
     const brtsBaseMat = new THREE.MeshStandardMaterial({ color: 0x4A463F, roughness: 0.7 });
     const brtsGlassMat = new THREE.MeshStandardMaterial({ color: 0xA9C8DA, transparent: true, opacity: 0.55, roughness: 0.2 });
-    [0.02, 0.14, 0.23, 0.31, 0.41, 0.48, 0.62, 0.72, 0.80, 0.87, 0.93, 0.985].forEach((t) => {
+    const busStops = [
+      { t: 0.02, name: 'Swargate' },
+      { t: 0.07, name: 'Laxmi Narayan Theatre' },
+      { t: 0.14, name: 'S.T. Colony (Panchami Hotel)' },
+      { t: 0.23, name: 'Bhapkar Petrol Pump' },
+      { t: 0.31, name: 'Aranyeshwar Corner' },
+      { t: 0.41, name: 'Natu Baug' },
+      { t: 0.48, name: 'Padmavati' },
+      { t: 0.62, name: 'Ahilyadevi Holkar Chowk (K.K. Market)' },
+      { t: 0.72, name: 'Balajinagar' },
+      { t: 0.80, name: 'Bharati Vidyapeeth BRT' },
+      { t: 0.87, name: 'Katraj Dairy–Sarpoudyan' },
+      { t: 0.93, name: 'Rajaram Gas Agency' },
+      { t: 0.965, name: 'Bharati Vidyapeeth School' },
+      { t: 0.985, name: 'Bharati Vidyapeeth' }
+    ];
+    busStops.forEach(({ t, name }) => {
       const pt = routeCurve.getPointAt(t);
       const tan = routeCurve.getTangentAt(t).normalize();
       const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
@@ -953,7 +873,19 @@
       const roof = addInk(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, 14.8), terraRoofMat));
       roof.position.y = 3.1;
       roof.castShadow = true;
-      shelter.add(platform, glass, roof);
+      const signCanvas = document.createElement('canvas');
+      signCanvas.width = 640; signCanvas.height = 120;
+      const signCtx = signCanvas.getContext('2d');
+      signCtx.fillStyle = '#FFFDF7'; signCtx.fillRect(0, 0, 640, 120);
+      signCtx.fillStyle = '#292929'; signCtx.font = '600 34px Inter, sans-serif';
+      signCtx.textAlign = 'center'; signCtx.textBaseline = 'middle';
+      signCtx.fillText(name, 320, 60, 610);
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(13, 2.5),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(signCanvas), side: THREE.DoubleSide })
+      );
+      sign.position.set(0, 4.55, 7.3);
+      shelter.add(platform, glass, roof, sign);
       shelter.position.set(pt.x + right.x * (HALF_ROAD + 2.2), pt.y, pt.z + right.z * (HALF_ROAD + 2.2));
       shelter.rotation.y = Math.atan2(tan.x, tan.z);
       scene.add(shelter);
@@ -1186,7 +1118,7 @@
         const nearT = getNearestRoadPoint(tx, tz);
         ty = nearT.pt.y + (dT < 1.3 ? Math.pow(1.3 - dT, 1.35) * 76 : 0);
       } else {
-        const zooPt = gpsToWorld(18.4535, 73.8625, elevToY(659));
+        const zooPt = gpsToWorld(18.4535, 73.8625, 0);
         tx = zooPt.x + (Math.random() - 0.5) * 260;
         tz = zooPt.z + (Math.random() - 0.5) * 220;
         const nearZ = getNearestRoadPoint(tx, tz);
@@ -1448,7 +1380,6 @@
     const miniCanvas = document.getElementById('minimap');
     const mCtx = miniCanvas.getContext('2d');
     const speedEl = document.getElementById('hud-speed');
-    const elevEl = document.getElementById('hud-elev');
     const cpEl = document.getElementById('hud-cp');
     const pctEl = document.getElementById('hud-progress-txt');
     const miniPctEl = document.getElementById('minimap-pct');
@@ -1615,13 +1546,6 @@
 
       const kmh = mode === 'drive' ? Math.round(Math.abs(vehicle.speed) * 3.6) : 0;
       if (kmh !== lastHudSpeed) { lastHudSpeed = kmh; speedEl.textContent = kmh; }
-
-      const activeMarker = mode === 'drive'
-        ? vehicle.pos
-        : mode === 'tour'
-          ? routeCurve.getPointAt(tourT)
-          : getNearestRoadPoint(controls.target.x, controls.target.z).pt;
-      elevEl.textContent = Math.round(BASE_ELEV + activeMarker.y / ELEV_SCALE);
 
       const pct = mode === 'drive'
         ? Math.round(vehicle.progressT * 100)
