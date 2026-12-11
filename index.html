@@ -240,7 +240,7 @@
       <button data-view="white">EV White</button>
       <button data-view="green">Green</button>
       <button data-view="blue">Blue</button>
-      <button id="btn-chase" class="active">Chase Cam: ON</button>
+      <button id="btn-cam" class="active">Cam: Chase</button>
     </div>
   </div>
 
@@ -250,7 +250,7 @@
       <span>km/h • <span id="hud-bus">EV White</span></span>
     </div>
     <div class="card keys-hint">
-      Drive: <b>W A S D</b> / Arrows • Brake: <b>Space</b> • Reset: <b>R</b>
+      Drive: <b>W A S D</b> • Brake: <b>Space</b> • Camera: <b>C</b> • Reset: <b>R</b>
     </div>
   </div>
 
@@ -921,21 +921,43 @@
       }
     };
 
+    const CAM_MODES = ['chase', 'preview', 'driver', 'orbit'];
+    const CAM_CONFIG = {
+      chase: {
+        label: 'Cam: Chase',
+        offset: new THREE.Vector3(0, 3.8, -9.2),
+        targetOffset: new THREE.Vector3(0, 1.4, 2.0)
+      },
+      preview: {
+        label: 'Cam: Preview',
+        offset: new THREE.Vector3(5.6, 2.9, 7.2),
+        targetOffset: new THREE.Vector3(0, 1.2, 0.2)
+      },
+      driver: {
+        label: 'Cam: Driver',
+        offset: new THREE.Vector3(0.45, 2.15, 2.25),
+        targetOffset: new THREE.Vector3(0.2, 1.85, 14.0)
+      },
+      orbit: {
+        label: 'Cam: Orbit',
+        offset: null,
+        targetOffset: null
+      }
+    };
+
     let activeView = 'all';
     let driveKey = 'white';
-    let chaseCam = true;
+    let camModeIndex = 0;
     let transitioning = false;
     const desiredCamPos = BUS_CATALOG.all.camPos.clone();
     const desiredTarget = BUS_CATALOG.all.target.clone();
-    const chaseOffset = new THREE.Vector3(0, 3.8, -9.2);
-    const chaseTargetOffset = new THREE.Vector3(0, 1.4, 2.0);
     const scratchCamPos = new THREE.Vector3();
     const scratchTarget = new THREE.Vector3();
     const scratchEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
     const hudSpeed = document.getElementById('hud-speed');
     const hudBus = document.getElementById('hud-bus');
-    const btnChase = document.getElementById('btn-chase');
+    const btnCam = document.getElementById('btn-cam');
 
     const keys = {
       forward: false,
@@ -983,11 +1005,14 @@
       btn.addEventListener('click', () => selectView(btn.dataset.view));
     });
 
-    btnChase.addEventListener('click', () => {
-      chaseCam = !chaseCam;
-      btnChase.textContent = `Chase Cam: ${chaseCam ? 'ON' : 'OFF'}`;
-      btnChase.classList.toggle('active', chaseCam);
-    });
+    function cycleCameraMode() {
+      camModeIndex = (camModeIndex + 1) % CAM_MODES.length;
+      const mode = CAM_MODES[camModeIndex];
+      btnCam.textContent = CAM_CONFIG[mode].label;
+      btnCam.classList.toggle('active', mode !== 'orbit');
+    }
+
+    btnCam.addEventListener('click', cycleCameraMode);
 
     function setKeyState(code, pressed) {
       if (code === 'KeyW' || code === 'ArrowUp') keys.forward = pressed;
@@ -1003,6 +1028,10 @@
       }
       if (e.code === 'KeyR') {
         resetActiveBus();
+        return;
+      }
+      if (e.code === 'KeyC') {
+        cycleCameraMode();
         return;
       }
       setKeyState(e.code, true);
@@ -1082,11 +1111,13 @@
 
       hudSpeed.textContent = Math.round(Math.abs(activeBus.speed) * 3.2);
 
-      if (chaseCam && activeView !== 'all') {
+      const camMode = CAM_MODES[camModeIndex];
+      if (camMode !== 'orbit' && activeView !== 'all') {
+        const cfg = CAM_CONFIG[camMode];
         scratchEuler.set(0, activeBus.heading, 0);
-        scratchCamPos.copy(chaseOffset).applyEuler(scratchEuler).add(pos);
-        scratchTarget.copy(chaseTargetOffset).applyEuler(scratchEuler).add(pos);
-        const camAlpha = 1 - Math.exp(-6 * dt);
+        scratchCamPos.copy(cfg.offset).applyEuler(scratchEuler).add(pos);
+        scratchTarget.copy(cfg.targetOffset).applyEuler(scratchEuler).add(pos);
+        const camAlpha = camMode === 'driver' ? 1 - Math.exp(-16 * dt) : 1 - Math.exp(-6 * dt);
         camera.position.lerp(scratchCamPos, camAlpha);
         controls.target.lerp(scratchTarget, camAlpha);
       } else if (transitioning) {
