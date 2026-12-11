@@ -198,7 +198,7 @@
 
   <div class="hud-top">
     <div class="card brand">
-      <h1>PMPML 3D Low-Poly Buses</h1>
+      <h1>PMPML 3D Fleet</h1>
       <p>EV White • Green • Blue</p>
     </div>
 
@@ -213,6 +213,7 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     const BUS_CATALOG = {
       all: {
@@ -271,10 +272,15 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envRT.texture;
+    pmrem.dispose();
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -309,21 +315,29 @@
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Shared materials & helper to build a low-poly PMPML bus
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85, flatShading: true });
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.5, flatShading: true });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.12, metalness: 0.65 });
-    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.72 });
-    const guardBarMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.6 });
+    // Shared high-craft PBR materials
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x171b21, roughness: 0.78, metalness: 0.05 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.28, metalness: 0.85 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.15, metalness: 0.95 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0b1220,
+      roughness: 0.08,
+      metalness: 0.1,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      reflectivity: 0.95
+    });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.1 });
+    const guardBarMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3, metalness: 0.75 });
     const headlightMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      emissive: 0xfff3b0,
-      emissiveIntensity: 0.75
+      emissive: 0xfff8dc,
+      emissiveIntensity: 1.2
     });
     const taillightMat = new THREE.MeshStandardMaterial({
       color: 0xdc2626,
       emissive: 0xef4444,
-      emissiveIntensity: 0.8
+      emissiveIntensity: 0.9
     });
 
     function makeTextTexture(width, height, drawFn) {
@@ -373,7 +387,55 @@
       }
     }
 
-    function createLowPolyPMPMLBus(config) {
+    function createRoundedExtrudeBox(w, h, d, radius = 0.08, segments = 4) {
+      const shape = new THREE.Shape();
+      const hw = w * 0.5 - radius;
+      const hh = h * 0.5 - radius;
+      shape.moveTo(-hw, -hh - radius);
+      shape.lineTo(hw, -hh - radius);
+      shape.quadraticCurveTo(hw + radius, -hh - radius, hw + radius, -hh);
+      shape.lineTo(hw + radius, hh);
+      shape.quadraticCurveTo(hw + radius, hh + radius, hw, hh + radius);
+      shape.lineTo(-hw, hh + radius);
+      shape.quadraticCurveTo(-hw - radius, hh + radius, -hw - radius, hh);
+      shape.lineTo(-hw - radius, -hh);
+      shape.quadraticCurveTo(-hw - radius, -hh - radius, -hw, -hh - radius);
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: d - radius * 2,
+        bevelEnabled: true,
+        bevelSegments: segments,
+        steps: 1,
+        bevelSize: radius,
+        bevelThickness: radius
+      });
+      geo.center();
+      return geo;
+    }
+
+    function createOlectraRoofPodGeo(w, d) {
+      const shape = new THREE.Shape();
+      const hd = d * 0.5;
+      shape.moveTo(-hd, 0);
+      shape.lineTo(hd * 0.85, 0);
+      shape.quadraticCurveTo(hd, 0.02, hd * 0.92, 0.32);
+      shape.quadraticCurveTo(hd * 0.72, 0.48, hd * 0.25, 0.5);
+      shape.lineTo(-hd * 0.65, 0.5);
+      shape.quadraticCurveTo(-hd * 0.96, 0.46, -hd, 0);
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: w - 0.16,
+        bevelEnabled: true,
+        bevelSegments: 4,
+        bevelSize: 0.08,
+        bevelThickness: 0.08
+      });
+      geo.center();
+      geo.rotateY(Math.PI / 2);
+      return geo;
+    }
+
+    function createPMPMLBus(config) {
       const group = new THREE.Group();
       const bodyGroup = new THREE.Group();
       group.add(bodyGroup);
@@ -387,43 +449,59 @@
         beltColor
       } = config;
 
-      const bodyMat = new THREE.MeshStandardMaterial({
+      const bodyMat = new THREE.MeshPhysicalMaterial({
         color: bodyColor,
-        roughness: variant === 'ev-white' ? 0.32 : 0.42,
-        metalness: 0.08,
-        flatShading: true
+        roughness: 0.22,
+        metalness: 0.06,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.12
       });
       const beltMat = new THREE.MeshStandardMaterial({
         color: beltColor,
-        roughness: 0.4,
-        flatShading: true
+        roughness: 0.3
       });
 
       const chassisY = 0.46;
       const frontZ = length * 0.5;
       const rearZ = -length * 0.5;
 
-      // 1. Lower body shell
+      // 1. Smooth beveled lower body shell
       const lowerH = height * 0.42;
-      const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(width, lowerH, length), bodyMat);
+      const lowerBody = new THREE.Mesh(
+        createRoundedExtrudeBox(width, lowerH, length, 0.09, 4),
+        bodyMat
+      );
       lowerBody.position.y = chassisY + lowerH * 0.5;
       lowerBody.castShadow = true;
       lowerBody.receiveShadow = true;
       bodyGroup.add(lowerBody);
 
       // 2. Signature thin yellow/amber beltline stripe below windows
-      const belt = new THREE.Mesh(new THREE.BoxGeometry(width + 0.025, 0.075, length + 0.01), beltMat);
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(width + 0.015, 0.065, length - 0.14), beltMat);
       belt.position.y = chassisY + lowerH - 0.02;
       bodyGroup.add(belt);
 
-      // 3. Upper window greenhouse (flush dark glass)
+      // 3. Upper window greenhouse (glossy dark glass)
       const glassH = height * 0.42;
       const windowBelt = new THREE.Mesh(
-        new THREE.BoxGeometry(width * 0.985, glassH, length * 0.985),
+        createRoundedExtrudeBox(width * 0.985, glassH, length * 0.985, 0.06, 3),
         glassMat
       );
       windowBelt.position.y = chassisY + lowerH + glassH * 0.5;
       bodyGroup.add(windowBelt);
+
+      // Double-leaf passenger boarding doors (right/curb side)
+      for (const dz of [length * 0.28, -length * 0.12]) {
+        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.03, height * 0.72, 0.92), darkTrimMat);
+        doorFrame.position.set(width * 0.5 + 0.005, chassisY + height * 0.4, dz);
+        bodyGroup.add(doorFrame);
+
+        for (const leaf of [-0.21, 0.21]) {
+          const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(0.035, height * 0.62, 0.36), glassMat);
+          doorGlass.position.set(width * 0.5 + 0.008, chassisY + height * 0.42, dz + leaf);
+          bodyGroup.add(doorGlass);
+        }
+      }
 
       // Side window pillars / framing
       if (variant === 'ev-white') {
@@ -480,9 +558,12 @@
         }
       }
 
-      // 4. Roof cap & variant roof equipment
+      // 4. Smooth beveled roof cap & variant roof equipment
       const roofH = height * 0.16;
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(width * 0.99, roofH, length * 0.99), bodyMat);
+      const roof = new THREE.Mesh(
+        createRoundedExtrudeBox(width * 0.99, roofH, length * 0.99, 0.12, 4),
+        bodyMat
+      );
       roof.position.y = chassisY + lowerH + glassH + roofH * 0.5;
       roof.castShadow = true;
       bodyGroup.add(roof);
@@ -490,15 +571,14 @@
       const roofTopY = chassisY + lowerH + glassH + roofH;
 
       if (variant === 'ev-white') {
-        // Tall rounded-look white Olectra battery/AC hump ("PURE ELECTRIC")
-        const pod = new THREE.Mesh(new THREE.BoxGeometry(width * 0.86, 0.42, length * 0.52), bodyMat);
-        pod.position.set(0, roofTopY + 0.2, 0.45);
+        // Smooth sculpted Olectra battery/AC hump ("PURE ELECTRIC")
+        const pod = new THREE.Mesh(
+          createOlectraRoofPodGeo(width * 0.86, length * 0.54),
+          bodyMat
+        );
+        pod.position.set(0, roofTopY + 0.22, 0.42);
         pod.castShadow = true;
         bodyGroup.add(pod);
-
-        const podBevel = new THREE.Mesh(new THREE.BoxGeometry(width * 0.76, 0.12, length * 0.46), bodyMat);
-        podBevel.position.set(0, roofTopY + 0.46, 0.45);
-        bodyGroup.add(podBevel);
 
         const pureTex = makeTextTexture(256, 64, (ctx, w, h) => {
           ctx.fillStyle = '#f8fafc';
@@ -512,14 +592,17 @@
         for (const side of [-1, 1]) {
           const label = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.32), pureMat);
           label.rotation.y = side * (Math.PI / 2);
-          label.position.set(side * (width * 0.43 + 0.01), roofTopY + 0.2, 0.45);
+          label.position.set(side * (width * 0.43 + 0.015), roofTopY + 0.2, 0.42);
           bodyGroup.add(label);
         }
       } else {
         // Low-profile roof vents on Green / Blue buses
         for (const vz of [-1.2, 1.0]) {
-          const vent = new THREE.Mesh(new THREE.BoxGeometry(width * 0.52, 0.12, 0.8), bodyMat);
-          vent.position.set(0, roofTopY + 0.06, vz);
+          const vent = new THREE.Mesh(
+            createRoundedExtrudeBox(width * 0.52, 0.12, 0.8, 0.03, 2),
+            bodyMat
+          );
+          vent.position.set(0, roofTopY + 0.05, vz);
           bodyGroup.add(vent);
         }
       }
@@ -671,15 +754,16 @@
       // Overhanging "rabbit-ear" black side mirrors
       addSideMirrors(bodyGroup, width, chassisY, height, length);
 
-      // Dark wheel-well arches & low-poly wheels
-      const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 12);
-      const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.3, 10);
-      const archGeo = new THREE.BoxGeometry(width + 0.03, 0.5, 1.05);
+      // Smooth 28-segment tires, chrome/alloy hubs & sculpted wheel arches
+      const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 28);
+      const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.3, 24);
+      const hubGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.32, 16);
+      const archGeo = createRoundedExtrudeBox(width + 0.03, 0.52, 1.06, 0.08, 3);
       const axleZ = [length * 0.3, -length * 0.3];
 
       for (const zPos of axleZ) {
         const arch = new THREE.Mesh(archGeo, darkTrimMat);
-        arch.position.set(0, 0.45, zPos);
+        arch.position.set(0, 0.46, zPos);
         bodyGroup.add(arch);
 
         for (const side of [-1, 1]) {
@@ -689,7 +773,9 @@
           tire.castShadow = true;
           const rim = new THREE.Mesh(rimGeo, rimMat);
           rim.rotation.z = Math.PI / 2;
-          wheelGroup.add(tire, rim);
+          const hub = new THREE.Mesh(hubGeo, chromeMat);
+          hub.rotation.z = Math.PI / 2;
+          wheelGroup.add(tire, rim, hub);
           wheelGroup.position.set(side * (width * 0.47), 0.42, zPos);
           group.add(wheelGroup);
         }
@@ -699,7 +785,7 @@
     }
 
     // 1. EV White (Olectra Smart e-Bus)
-    const evWhiteBus = createLowPolyPMPMLBus({
+    const evWhiteBus = createPMPMLBus({
       variant: 'ev-white',
       length: 6.2,
       width: 2.05,
@@ -711,7 +797,7 @@
     scene.add(evWhiteBus);
 
     // 2. Green (PMPML Green CNG City Bus)
-    const greenBus = createLowPolyPMPMLBus({
+    const greenBus = createPMPMLBus({
       variant: 'green',
       length: 6.3,
       width: 2.08,
@@ -723,7 +809,7 @@
     scene.add(greenBus);
 
     // 3. Blue (PMPML Blue City Bus)
-    const blueBus = createLowPolyPMPMLBus({
+    const blueBus = createPMPMLBus({
       variant: 'blue',
       length: 5.8,
       width: 2.02,
