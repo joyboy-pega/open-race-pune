@@ -837,12 +837,35 @@
         }
       }
 
+      // Interior driver cockpit (visible only in FPP Driver view)
+      const cockpitGroup = new THREE.Group();
+      cockpitGroup.visible = false;
+      bodyGroup.add(cockpitGroup);
+
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(width * 0.88, 0.34, 0.45), darkTrimMat);
+      dash.position.set(0, chassisY + lowerH + 0.08, frontZ - 0.32);
+      cockpitGroup.add(dash);
+
+      const steeringWheel = new THREE.Group();
+      steeringWheel.position.set(-0.46, chassisY + lowerH + 0.3, frontZ - 0.48);
+      steeringWheel.rotation.x = -0.45;
+      const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 10, 24), darkTrimMat);
+      const spokeH = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.02), darkTrimMat);
+      const spokeV = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.18, 0.02), darkTrimMat);
+      spokeV.position.y = -0.08;
+      steeringWheel.add(wheelRim, spokeH, spokeV);
+      cockpitGroup.add(steeringWheel);
+
       return {
         group,
         bodyGroup,
         allWheels,
         frontWheels,
-        taillightMat: busTaillightMat
+        taillightMat: busTaillightMat,
+        cockpitGroup,
+        steeringWheel,
+        frontZ,
+        exteriorOcclude: [windowBelt, windshieldFrame, windshieldGlass]
       };
     }
 
@@ -935,8 +958,8 @@
       },
       driver: {
         label: 'Cam: Driver',
-        offset: new THREE.Vector3(0.45, 2.15, 2.25),
-        targetOffset: new THREE.Vector3(0.2, 1.85, 14.0)
+        offset: new THREE.Vector3(-0.46, 2.04, 2.25),
+        targetOffset: new THREE.Vector3(-0.46, 1.92, 18.0)
       },
       orbit: {
         label: 'Cam: Orbit',
@@ -1112,24 +1135,46 @@
       hudSpeed.textContent = Math.round(Math.abs(activeBus.speed) * 3.2);
 
       const camMode = CAM_MODES[camModeIndex];
-      if (camMode !== 'orbit' && activeView !== 'all') {
-        const cfg = CAM_CONFIG[camMode];
-        scratchEuler.set(0, activeBus.heading, 0);
-        scratchCamPos.copy(cfg.offset).applyEuler(scratchEuler).add(pos);
-        scratchTarget.copy(cfg.targetOffset).applyEuler(scratchEuler).add(pos);
-        const camAlpha = camMode === 'driver' ? 1 - Math.exp(-16 * dt) : 1 - Math.exp(-6 * dt);
-        camera.position.lerp(scratchCamPos, camAlpha);
-        controls.target.lerp(scratchTarget, camAlpha);
-      } else if (transitioning) {
-        const alpha = 1 - Math.exp(-5 * dt);
-        camera.position.lerp(desiredCamPos, alpha);
-        controls.target.lerp(desiredTarget, alpha);
-        if (camera.position.distanceTo(desiredCamPos) < 0.05) {
-          transitioning = false;
+      const isDriver = camMode === 'driver' && activeView !== 'all';
+
+      // Toggle cockpit & front-glass occlusion for all buses cleanly
+      for (const key in BUS_FLEET) {
+        const rig = BUS_FLEET[key].rig;
+        const showFpp = isDriver && key === driveKey;
+        rig.cockpitGroup.visible = showFpp;
+        for (let i = 0; i < rig.exteriorOcclude.length; i++) {
+          rig.exteriorOcclude[i].visible = !showFpp;
         }
       }
+      activeBus.rig.steeringWheel.rotation.z = activeBus.steer * 2.4;
 
-      controls.update();
+      if (isDriver) {
+        controls.enabled = false;
+        scratchEuler.set(0, activeBus.heading, 0);
+        scratchCamPos.set(-0.46, 2.04, activeBus.rig.frontZ - 0.58).applyEuler(scratchEuler).add(pos);
+        scratchTarget.copy(CAM_CONFIG.driver.targetOffset).applyEuler(scratchEuler).add(pos);
+        camera.position.copy(scratchCamPos);
+        camera.lookAt(scratchTarget);
+      } else {
+        controls.enabled = true;
+        if (camMode !== 'orbit' && activeView !== 'all') {
+          const cfg = CAM_CONFIG[camMode];
+          scratchEuler.set(0, activeBus.heading, 0);
+          scratchCamPos.copy(cfg.offset).applyEuler(scratchEuler).add(pos);
+          scratchTarget.copy(cfg.targetOffset).applyEuler(scratchEuler).add(pos);
+          const camAlpha = 1 - Math.exp(-6 * dt);
+          camera.position.lerp(scratchCamPos, camAlpha);
+          controls.target.lerp(scratchTarget, camAlpha);
+        } else if (transitioning) {
+          const alpha = 1 - Math.exp(-5 * dt);
+          camera.position.lerp(desiredCamPos, alpha);
+          controls.target.lerp(desiredTarget, alpha);
+          if (camera.position.distanceTo(desiredCamPos) < 0.05) {
+            transitioning = false;
+          }
+        }
+        controls.update();
+      }
       renderer.render(scene, camera);
     }
 
