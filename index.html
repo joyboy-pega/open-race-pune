@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Race Pune — PMPML 3D Low-Poly Bus Garage</title>
+  <style>
+    :root {
+      --bg: #0e131a;
+      --panel: rgba(15, 22, 32, 0.82);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f3f6fa;
+      --muted: #9aa7b8;
+      --accent: #2dd4bf;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #071318;
+      border-color: transparent;
+    }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .specs {
+      max-width: 390px;
+    }
+
+    .specs-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      background: rgba(45, 212, 191, 0.16);
+      color: var(--accent);
+    }
+
+    .specs h2 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .specs p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: 88px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      margin-top: 5px;
+    }
+
+    .bar-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      .hud-top, .hud-bottom {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .specs {
+        max-width: none;
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="hud-top">
+    <div class="card brand">
+      <h1>Open Race Pune — PMPML 3D Fleet</h1>
+      <p>Low-poly Three.js models • Katraj ↔ Swargate Lineup</p>
+    </div>
+
+    <div class="card controls-bar">
+      <button class="active" data-view="all">All 3 Buses</button>
+      <button data-view="white">EV White</button>
+      <button data-view="green">Green CNG</button>
+      <button data-view="blue">Blue City</button>
+      <button id="btn-drive" class="active">Drive: ON</button>
+      <button id="btn-night">Night: OFF</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="card specs" id="specs-card">
+      <span class="specs-badge" id="spec-badge">PMPML Fleet</span>
+      <h2 id="spec-title">All 3 PMPML Low-Poly Buses</h2>
+      <p id="spec-desc">
+        Compare Pune's EV White (Olectra e-Bus), Green Eco/CNG, and Blue City/Midi buses side by side. Drag to orbit, scroll to zoom.
+      </p>
+      <div class="stat-row">
+        <span>Top Speed</span>
+        <div class="bar-track"><div class="bar-fill" id="stat-speed" style="width: 80%"></div></div>
+        <span id="val-speed">80</span>
+      </div>
+      <div class="stat-row">
+        <span>Acceleration</span>
+        <div class="bar-track"><div class="bar-fill" id="stat-accel" style="width: 82%"></div></div>
+        <span id="val-accel">82</span>
+      </div>
+      <div class="stat-row">
+        <span>Handling</span>
+        <div class="bar-track"><div class="bar-fill" id="stat-handling" style="width: 78%"></div></div>
+        <span id="val-handling">78</span>
+      </div>
+    </div>
+
+    <div class="card hint">
+      Orbit: Left-drag • Pan: Right-drag • Zoom: Scroll
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const BUS_CATALOG = {
+      all: {
+        badge: 'PMPML Fleet',
+        title: 'All 3 PMPML Low-Poly Buses',
+        desc: "Compare Pune's EV White (Olectra e-Bus), Green Eco/CNG, and Blue City/Midi buses side by side.",
+        speed: 80,
+        accel: 82,
+        handling: 78,
+        camPos: new THREE.Vector3(11.5, 6.2, 13.5),
+        target: new THREE.Vector3(0, 1.3, 0)
+      },
+      white: {
+        badge: 'EV White • Olectra / Switch e-Bus',
+        title: 'PMPML Electric AC e-Bus',
+        desc: 'White body with green & blue zero-emission stripes, roof battery/AC pod, and instant electric torque for quick Katraj launches.',
+        speed: 84,
+        accel: 94,
+        handling: 82,
+        camPos: new THREE.Vector3(-4.5, 3.3, 6.8),
+        target: new THREE.Vector3(-5.2, 1.3, 0)
+      },
+      green: {
+        badge: 'Green • Eco CNG / BRT',
+        title: 'PMPML Green City & BRT Bus',
+        desc: 'Classic PMPML green livery with white stripe and roof CNG pods. Heavy momentum and high top speed on Swargate straightaways.',
+        speed: 92,
+        accel: 72,
+        handling: 70,
+        camPos: new THREE.Vector3(0.7, 3.4, 6.8),
+        target: new THREE.Vector3(0, 1.3, 0)
+      },
+      blue: {
+        badge: 'Blue • City / Midi Bus',
+        title: 'PMPML Blue Commuter Bus',
+        desc: 'Bright PMPML blue makeover livery with crisp white & geometric accents. Compact wheelbase built for sharp Pune turns.',
+        speed: 78,
+        accel: 84,
+        handling: 92,
+        camPos: new THREE.Vector3(5.9, 3.2, 6.6),
+        target: new THREE.Vector3(5.2, 1.25, 0)
+      }
+    };
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const dayBg = new THREE.Color(0xdbeafe);
+    const nightBg = new THREE.Color(0x090d16);
+    scene.background = dayBg.clone();
+    scene.fog = new THREE.Fog(dayBg.getHex(), 26, 72);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+    camera.position.copy(BUS_CATALOG.all.camPos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minDistance = 4;
+    controls.maxDistance = 32;
+    controls.target.copy(BUS_CATALOG.all.target);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b4252, 1.15);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    dirLight.position.set(14, 22, 12);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.left = -14;
+    dirLight.shadow.camera.right = 14;
+    dirLight.shadow.camera.top = 14;
+    dirLight.shadow.camera.bottom = -14;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 50;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    // Ground & Katraj-Swargate 3-lane road strip
+    const groundGeo = new THREE.PlaneGeometry(140, 140);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.95 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const roadGeo = new THREE.PlaneGeometry(16, 90);
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.88 });
+    const road = new THREE.Mesh(roadGeo, roadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.position.y = 0.01;
+    road.receiveShadow = true;
+    scene.add(road);
+
+    // Curbs
+    const curbGeo = new THREE.BoxGeometry(0.45, 0.18, 90);
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+    const leftCurb = new THREE.Mesh(curbGeo, curbMat);
+    leftCurb.position.set(-8.2, 0.09, 0);
+    leftCurb.receiveShadow = true;
+    scene.add(leftCurb);
+
+    const rightCurb = new THREE.Mesh(curbGeo, curbMat);
+    rightCurb.position.set(8.2, 0.09, 0);
+    rightCurb.receiveShadow = true;
+    scene.add(rightCurb);
+
+    // Instanced dashed lane lines (animated when driving)
+    const dashCount = 24;
+    const dashGeo = new THREE.PlaneGeometry(0.16, 1.8);
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    const dashInstanced = new THREE.InstancedMesh(dashGeo, dashMat, dashCount * 2);
+    const dummy = new THREE.Object3D();
+    const dashZ = [];
+    let idx = 0;
+    for (let lane = -1; lane <= 1; lane += 2) {
+      const laneX = lane * 2.6;
+      for (let i = 0; i < dashCount; i++) {
+        const z = -42 + i * 3.8;
+        dashZ[idx] = { x: laneX, z };
+        dummy.position.set(laneX, 0.02, z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.updateMatrix();
+        dashInstanced.setMatrixAt(idx, dummy.matrix);
+        idx++;
+      }
+    }
+    scene.add(dashInstanced);
+
+    // Shared materials & helper to build a low-poly PMPML bus
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85, flatShading: true });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.5, flatShading: true });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.15, metalness: 0.6 });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+    const ledMat = new THREE.MeshStandardMaterial({
+      color: 0xffb703,
+      emissive: 0xff9f1c,
+      emissiveIntensity: 1.1
+    });
+
+    const buses = [];
+
+    function createLowPolyPMPMLBus(config) {
+      const group = new THREE.Group();
+      const bodyGroup = new THREE.Group();
+      group.add(bodyGroup);
+
+      const {
+        length,
+        width,
+        height,
+        bodyColor,
+        stripeColor,
+        accentColor,
+        roofType
+      } = config;
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: bodyColor,
+        roughness: 0.45,
+        metalness: 0.1,
+        flatShading: true
+      });
+      const stripeMat = new THREE.MeshStandardMaterial({
+        color: stripeColor,
+        roughness: 0.4,
+        flatShading: true
+      });
+      const accentMat = new THREE.MeshStandardMaterial({
+        color: accentColor,
+        roughness: 0.4,
+        flatShading: true
+      });
+
+      const chassisY = 0.52;
+
+      // Lower chassis skirt
+      const lowerBody = new THREE.Mesh(
+        new THREE.BoxGeometry(width, height * 0.42, length),
+        bodyMat
+      );
+      lowerBody.position.y = chassisY + height * 0.21;
+      lowerBody.castShadow = true;
+      lowerBody.receiveShadow = true;
+      bodyGroup.add(lowerBody);
+
+      // Livery side stripe band
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 0.02, height * 0.13, length + 0.01),
+        stripeMat
+      );
+      stripe.position.y = chassisY + height * 0.34;
+      bodyGroup.add(stripe);
+
+      // Secondary accent trim (e.g. blue/green eco wave or floral accent band)
+      const accentBand = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 0.03, height * 0.06, length * 0.68),
+        accentMat
+      );
+      accentBand.position.set(0, chassisY + height * 0.24, -length * 0.08);
+      bodyGroup.add(accentBand);
+
+      // Upper window belt (dark glass core)
+      const windowBelt = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.98, height * 0.38, length * 0.96),
+        glassMat
+      );
+      windowBelt.position.y = chassisY + height * 0.61;
+      bodyGroup.add(windowBelt);
+
+      // Window pillars (low-poly framing)
+      const pillarCount = 5;
+      for (let i = 0; i < pillarCount; i++) {
+        const pz = -length * 0.42 + (i * (length * 0.84)) / (pillarCount - 1);
+        const pillar = new THREE.Mesh(
+          new THREE.BoxGeometry(width + 0.01, height * 0.39, 0.14),
+          bodyMat
+        );
+        pillar.position.set(0, chassisY + height * 0.61, pz);
+        bodyGroup.add(pillar);
+      }
+
+      // Roof cap
+      const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.98, height * 0.18, length * 0.98),
+        bodyMat
+      );
+      roof.position.y = chassisY + height * 0.89;
+      roof.castShadow = true;
+      bodyGroup.add(roof);
+
+      // Front bumper & grille
+      const frontBumper = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 0.04, 0.32, 0.22),
+        darkTrimMat
+      );
+      frontBumper.position.set(0, chassisY + 0.12, length * 0.5 + 0.05);
+      bodyGroup.add(frontBumper);
+
+      // Rear bumper
+      const rearBumper = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 0.04, 0.3, 0.2),
+        darkTrimMat
+      );
+      rearBumper.position.set(0, chassisY + 0.12, -length * 0.5 - 0.04);
+      bodyGroup.add(rearBumper);
+
+      // Front LED Route Board ("KATRAJ - SWARGATE")
+      const routeBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.56, 0.22, 0.06),
+        ledMat
+      );
+      routeBoard.position.set(0, chassisY + height * 0.85, length * 0.5 + 0.01);
+      bodyGroup.add(routeBoard);
+
+      // Headlights & Taillights
+      const headlightMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xfff3b0,
+        emissiveIntensity: 0.7
+      });
+      const taillightMat = new THREE.MeshStandardMaterial({
+        color: 0xdc2626,
+        emissive: 0xef4444,
+        emissiveIntensity: 0.8
+      });
+
+      for (const side of [-1, 1]) {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.06), headlightMat);
+        hl.position.set(side * (width * 0.34), chassisY + 0.36, length * 0.5 + 0.02);
+        bodyGroup.add(hl);
+
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.06), taillightMat);
+        tl.position.set(side * (width * 0.35), chassisY + 0.42, -length * 0.5 - 0.02);
+        bodyGroup.add(tl);
+      }
+
+      // Roof details by bus type
+      if (roofType === 'ev-pod') {
+        const pod = new THREE.Mesh(
+          new THREE.BoxGeometry(width * 0.72, 0.28, length * 0.48),
+          stripeMat
+        );
+        pod.position.set(0, chassisY + height + 0.11, -0.2);
+        pod.castShadow = true;
+        bodyGroup.add(pod);
+      } else if (roofType === 'cng-pods') {
+        for (let i = -1; i <= 1; i++) {
+          const tank = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.18, width * 0.76, 8),
+            accentMat
+          );
+          tank.rotation.z = Math.PI / 2;
+          tank.position.set(0, chassisY + height + 0.12, i * 0.65);
+          tank.castShadow = true;
+          bodyGroup.add(tank);
+        }
+      } else if (roofType === 'ac-vents') {
+        const vent = new THREE.Mesh(
+          new THREE.BoxGeometry(width * 0.58, 0.16, length * 0.32),
+          accentMat
+        );
+        vent.position.set(0, chassisY + height + 0.07, 0.2);
+        bodyGroup.add(vent);
+      }
+
+      // Low-poly wheels (8-sided cylinder tires)
+      const wheels = [];
+      const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 10);
+      const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.3, 8);
+      const axleZ = [length * 0.31, -length * 0.31];
+
+      for (const zPos of axleZ) {
+        for (const side of [-1, 1]) {
+          const wheelGroup = new THREE.Group();
+          const tire = new THREE.Mesh(wheelGeo, wheelMat);
+          tire.rotation.z = Math.PI / 2;
+          tire.castShadow = true;
+          const rim = new THREE.Mesh(rimGeo, rimMat);
+          rim.rotation.z = Math.PI / 2;
+          wheelGroup.add(tire, rim);
+          wheelGroup.position.set(side * (width * 0.48), 0.42, zPos);
+          group.add(wheelGroup);
+          wheels.push(wheelGroup);
+        }
+      }
+
+      buses.push({
+        group,
+        bodyGroup,
+        wheels,
+        headlightMat,
+        baseY: 0,
+        phase: config.phase
+      });
+
+      return group;
+    }
+
+    // 1. EV White (Olectra / Switch e-Bus)
+    const evWhiteBus = createLowPolyPMPMLBus({
+      length: 6.2,
+      width: 2.05,
+      height: 2.25,
+      bodyColor: 0xf8fafc,
+      stripeColor: 0x16a34a,
+      accentColor: 0x0284c7,
+      roofType: 'ev-pod',
+      phase: 0
+    });
+    evWhiteBus.position.set(-5.2, 0, 0);
+    scene.add(evWhiteBus);
+
+    // 2. Green (PMPML Eco / CNG Bus)
+    const greenBus = createLowPolyPMPMLBus({
+      length: 6.4,
+      width: 2.1,
+      height: 2.35,
+      bodyColor: 0x15803d,
+      stripeColor: 0xf1f5f9,
+      accentColor: 0x84cc16,
+      roofType: 'cng-pods',
+      phase: 2.1
+    });
+    greenBus.position.set(0, 0, 0);
+    scene.add(greenBus);
+
+    // 3. Blue (PMPML Blue City / Midi Bus)
+    const blueBus = createLowPolyPMPMLBus({
+      length: 5.4,
+      width: 1.98,
+      height: 2.15,
+      bodyColor: 0x1d4ed8,
+      stripeColor: 0xe0f2fe,
+      accentColor: 0x38bdf8,
+      roofType: 'ac-vents',
+      phase: 4.2
+    });
+    blueBus.position.set(5.2, 0, 0);
+    scene.add(blueBus);
+
+    // Camera transition state (zero allocations in loop)
+    let activeView = 'all';
+    let isDriving = true;
+    let isNight = false;
+    let transitioning = false;
+    const desiredCamPos = BUS_CATALOG.all.camPos.clone();
+    const desiredTarget = BUS_CATALOG.all.target.clone();
+
+    function selectView(viewKey) {
+      activeView = viewKey;
+      const spec = BUS_CATALOG[viewKey];
+      desiredCamPos.copy(spec.camPos);
+      desiredTarget.copy(spec.target);
+      transitioning = true;
+
+      document.querySelectorAll('[data-view]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.view === viewKey);
+      });
+
+      document.getElementById('spec-badge').textContent = spec.badge;
+      document.getElementById('spec-title').textContent = spec.title;
+      document.getElementById('spec-desc').textContent = spec.desc;
+      document.getElementById('stat-speed').style.width = `${spec.speed}%`;
+      document.getElementById('val-speed').textContent = spec.speed;
+      document.getElementById('stat-accel').style.width = `${spec.accel}%`;
+      document.getElementById('val-accel').textContent = spec.accel;
+      document.getElementById('stat-handling').style.width = `${spec.handling}%`;
+      document.getElementById('val-handling').textContent = spec.handling;
+    }
+
+    document.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => selectView(btn.dataset.view));
+    });
+
+    const btnDrive = document.getElementById('btn-drive');
+    btnDrive.addEventListener('click', () => {
+      isDriving = !isDriving;
+      btnDrive.textContent = `Drive: ${isDriving ? 'ON' : 'OFF'}`;
+      btnDrive.classList.toggle('active', isDriving);
+    });
+
+    const btnNight = document.getElementById('btn-night');
+    btnNight.addEventListener('click', () => {
+      isNight = !isNight;
+      btnNight.textContent = `Night: ${isNight ? 'ON' : 'OFF'}`;
+      btnNight.classList.toggle('active', isNight);
+
+      const targetBg = isNight ? nightBg : dayBg;
+      scene.background.copy(targetBg);
+      scene.fog.color.copy(targetBg);
+      hemiLight.intensity = isNight ? 0.35 : 1.15;
+      dirLight.intensity = isNight ? 0.45 : 1.85;
+
+      for (let i = 0; i < buses.length; i++) {
+        buses[i].headlightMat.emissiveIntensity = isNight ? 2.4 : 0.7;
+      }
+    });
+
+    controls.addEventListener('start', () => {
+      transitioning = false;
+    });
+
+    const timer = new THREE.Timer();
+    let elapsed = 0;
+
+    function animate(timestamp) {
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.1);
+      elapsed += dt;
+
+      if (transitioning) {
+        const alpha = 1 - Math.exp(-5 * dt);
+        camera.position.lerp(desiredCamPos, alpha);
+        controls.target.lerp(desiredTarget, alpha);
+        if (camera.position.distanceTo(desiredCamPos) < 0.05) {
+          transitioning = false;
+        }
+      }
+
+      if (isDriving) {
+        // Spin wheels and add subtle suspension bob
+        const wheelSpin = dt * 11;
+        for (let i = 0; i < buses.length; i++) {
+          const b = buses[i];
+          for (let w = 0; w < b.wheels.length; w++) {
+            b.wheels[w].rotation.x += wheelSpin;
+          }
+          b.bodyGroup.position.y = Math.sin(elapsed * 8 + b.phase) * 0.018;
+        }
+
+        // Scroll lane dashes backward to simulate Katraj -> Swargate motion
+        const roadSpeed = dt * 14;
+        for (let i = 0; i < dashZ.length; i++) {
+          dashZ[i].z -= roadSpeed;
+          if (dashZ[i].z < -45) dashZ[i].z += dashCount * 3.8;
+          dummy.position.set(dashZ[i].x, 0.02, dashZ[i].z);
+          dummy.rotation.set(-Math.PI / 2, 0, 0);
+          dummy.updateMatrix();
+          dashInstanced.setMatrixAt(i, dummy.matrix);
+        }
+        dashInstanced.instanceMatrix.needsUpdate = true;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    renderer.setAnimationLoop(animate);
+
+    function handleResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    // Clean disposal on page unload
+    window.addEventListener('beforeunload', () => {
+      renderer.setAnimationLoop(null);
+      window.removeEventListener('resize', handleResize);
+      controls.dispose();
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m) => m.dispose());
+          } else {
+            obj.material.dispose();
+          }
+        }
+      });
+      renderer.dispose();
+    });
+  </script>
+</body>
+</html>
