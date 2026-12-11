@@ -174,13 +174,46 @@
       color: var(--muted);
     }
 
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .speedo {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speedo strong {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .speedo span {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .keys-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
     @media (max-width: 720px) {
       .hud-top, .hud-bottom {
         flex-direction: column;
         align-items: stretch;
-      }
-      .specs {
-        max-width: none;
       }
     }
   </style>
@@ -207,6 +240,17 @@
       <button data-view="white">EV White</button>
       <button data-view="green">Green</button>
       <button data-view="blue">Blue</button>
+      <button id="btn-chase" class="active">Chase Cam: ON</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="card speedo">
+      <strong id="hud-speed">0</strong>
+      <span>km/h • <span id="hud-bus">EV White</span></span>
+    </div>
+    <div class="card keys-hint">
+      Drive: <b>W A S D</b> / Arrows • Brake: <b>Space</b> • Reset: <b>R</b>
     </div>
   </div>
 
@@ -307,13 +351,17 @@
     dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    // Clean light studio shadow floor (only buses visible)
-    const groundGeo = new THREE.PlaneGeometry(120, 120);
+    // Clean light studio shadow floor + subtle grid for speed perception
+    const groundGeo = new THREE.PlaneGeometry(240, 240);
     const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.14 });
     const ground = new THREE.Mesh(groundGeo, shadowFloorMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
+
+    const studioGrid = new THREE.GridHelper(200, 100, 0xcbd5e1, 0xe2e8f0);
+    studioGrid.position.y = 0.002;
+    scene.add(studioGrid);
 
     // Shared high-craft PBR materials
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x171b21, roughness: 0.78, metalness: 0.05 });
@@ -745,8 +793,9 @@
       rearBumper.position.set(0, chassisY + 0.12, rearZ - 0.02);
       bodyGroup.add(rearBumper);
 
+      const busTaillightMat = taillightMat.clone();
       for (const side of [-1, 1]) {
-        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.05), taillightMat);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.05), busTaillightMat);
         tl.position.set(side * (width * 0.35), chassisY + 0.38, rearZ - 0.02);
         bodyGroup.add(tl);
       }
@@ -760,13 +809,18 @@
       const hubGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.32, 16);
       const archGeo = createRoundedExtrudeBox(width + 0.03, 0.52, 1.06, 0.08, 3);
       const axleZ = [length * 0.3, -length * 0.3];
+      const allWheels = [];
+      const frontWheels = [];
 
-      for (const zPos of axleZ) {
+      for (let a = 0; a < axleZ.length; a++) {
+        const zPos = axleZ[a];
         const arch = new THREE.Mesh(archGeo, darkTrimMat);
         arch.position.set(0, 0.46, zPos);
         bodyGroup.add(arch);
 
         for (const side of [-1, 1]) {
+          const steerPivot = new THREE.Group();
+          steerPivot.position.set(side * (width * 0.47), 0.42, zPos);
           const wheelGroup = new THREE.Group();
           const tire = new THREE.Mesh(wheelGeo, wheelMat);
           tire.rotation.z = Math.PI / 2;
@@ -776,16 +830,24 @@
           const hub = new THREE.Mesh(hubGeo, chromeMat);
           hub.rotation.z = Math.PI / 2;
           wheelGroup.add(tire, rim, hub);
-          wheelGroup.position.set(side * (width * 0.47), 0.42, zPos);
-          group.add(wheelGroup);
+          steerPivot.add(wheelGroup);
+          group.add(steerPivot);
+          allWheels.push(wheelGroup);
+          if (a === 0) frontWheels.push(steerPivot);
         }
       }
 
-      return group;
+      return {
+        group,
+        bodyGroup,
+        allWheels,
+        frontWheels,
+        taillightMat: busTaillightMat
+      };
     }
 
     // 1. EV White (Olectra Smart e-Bus)
-    const evWhiteBus = createPMPMLBus({
+    const evWhiteRig = createPMPMLBus({
       variant: 'ev-white',
       length: 6.2,
       width: 2.05,
@@ -793,11 +855,11 @@
       bodyColor: 0xf8fafc,
       beltColor: 0xeab308
     });
-    evWhiteBus.position.set(-5.2, 0, 0);
-    scene.add(evWhiteBus);
+    evWhiteRig.group.position.set(-5.2, 0, 0);
+    scene.add(evWhiteRig.group);
 
     // 2. Green (PMPML Green CNG City Bus)
-    const greenBus = createPMPMLBus({
+    const greenRig = createPMPMLBus({
       variant: 'green',
       length: 6.3,
       width: 2.08,
@@ -805,11 +867,11 @@
       bodyColor: 0x22a83a,
       beltColor: 0xf59e0b
     });
-    greenBus.position.set(0, 0, 0);
-    scene.add(greenBus);
+    greenRig.group.position.set(0, 0, 0);
+    scene.add(greenRig.group);
 
     // 3. Blue (PMPML Blue City Bus)
-    const blueBus = createPMPMLBus({
+    const blueRig = createPMPMLBus({
       variant: 'blue',
       length: 5.8,
       width: 2.02,
@@ -817,19 +879,100 @@
       bodyColor: 0x1b75d0,
       beltColor: 0xfacc15
     });
-    blueBus.position.set(5.2, 0, 0);
-    scene.add(blueBus);
+    blueRig.group.position.set(5.2, 0, 0);
+    scene.add(blueRig.group);
 
-    // Camera transition state (zero allocations in loop)
+    const BUS_FLEET = {
+      white: {
+        name: 'EV White',
+        rig: evWhiteRig,
+        startX: -5.2,
+        maxSpeed: 28,
+        accel: 16,
+        brakeForce: 28,
+        turnRate: 2.1,
+        speed: 0,
+        steer: 0,
+        heading: 0
+      },
+      green: {
+        name: 'Green',
+        rig: greenRig,
+        startX: 0,
+        maxSpeed: 31,
+        accel: 11.5,
+        brakeForce: 23,
+        turnRate: 1.75,
+        speed: 0,
+        steer: 0,
+        heading: 0
+      },
+      blue: {
+        name: 'Blue',
+        rig: blueRig,
+        startX: 5.2,
+        maxSpeed: 26,
+        accel: 14,
+        brakeForce: 26,
+        turnRate: 2.45,
+        speed: 0,
+        steer: 0,
+        heading: 0
+      }
+    };
+
+    let activeView = 'all';
+    let driveKey = 'white';
+    let chaseCam = true;
     let transitioning = false;
     const desiredCamPos = BUS_CATALOG.all.camPos.clone();
     const desiredTarget = BUS_CATALOG.all.target.clone();
+    const chaseOffset = new THREE.Vector3(0, 3.8, -9.2);
+    const chaseTargetOffset = new THREE.Vector3(0, 1.4, 2.0);
+    const scratchCamPos = new THREE.Vector3();
+    const scratchTarget = new THREE.Vector3();
+    const scratchEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+    const hudSpeed = document.getElementById('hud-speed');
+    const hudBus = document.getElementById('hud-bus');
+    const btnChase = document.getElementById('btn-chase');
+
+    const keys = {
+      forward: false,
+      backward: false,
+      left: false,
+      right: false,
+      brake: false
+    };
+
+    function resetActiveBus() {
+      const b = BUS_FLEET[driveKey];
+      b.speed = 0;
+      b.steer = 0;
+      b.heading = 0;
+      b.rig.group.position.set(b.startX, 0, 0);
+      b.rig.group.rotation.set(0, 0, 0);
+      b.rig.bodyGroup.rotation.set(0, 0, 0);
+    }
 
     function selectView(viewKey) {
+      activeView = viewKey;
+      if (viewKey !== 'all') {
+        driveKey = viewKey;
+        hudBus.textContent = BUS_FLEET[driveKey].name;
+      }
+
       const spec = BUS_CATALOG[viewKey];
-      desiredCamPos.copy(spec.camPos);
-      desiredTarget.copy(spec.target);
-      transitioning = true;
+      if (viewKey === 'all') {
+        desiredCamPos.copy(spec.camPos);
+        desiredTarget.copy(spec.target);
+        transitioning = true;
+      } else {
+        const busPos = BUS_FLEET[driveKey].rig.group.position;
+        desiredCamPos.set(busPos.x + 1.5, 3.4, busPos.z - 8.5);
+        desiredTarget.set(busPos.x, 1.3, busPos.z);
+        transitioning = true;
+      }
 
       document.querySelectorAll('[data-view]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.view === viewKey);
@@ -840,6 +983,38 @@
       btn.addEventListener('click', () => selectView(btn.dataset.view));
     });
 
+    btnChase.addEventListener('click', () => {
+      chaseCam = !chaseCam;
+      btnChase.textContent = `Chase Cam: ${chaseCam ? 'ON' : 'OFF'}`;
+      btnChase.classList.toggle('active', chaseCam);
+    });
+
+    function setKeyState(code, pressed) {
+      if (code === 'KeyW' || code === 'ArrowUp') keys.forward = pressed;
+      else if (code === 'KeyS' || code === 'ArrowDown') keys.backward = pressed;
+      else if (code === 'KeyA' || code === 'ArrowLeft') keys.left = pressed;
+      else if (code === 'KeyD' || code === 'ArrowRight') keys.right = pressed;
+      else if (code === 'Space') keys.brake = pressed;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.code === 'KeyR') {
+        resetActiveBus();
+        return;
+      }
+      setKeyState(e.code, true);
+      if (activeView === 'all' && (keys.forward || keys.backward || keys.left || keys.right || keys.brake)) {
+        selectView(driveKey);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      setKeyState(e.code, false);
+    });
+
     controls.addEventListener('start', () => {
       transitioning = false;
     });
@@ -848,8 +1023,73 @@
 
     function animate() {
       const dt = Math.min(clock.getDelta(), 0.1);
+      const activeBus = BUS_FLEET[driveKey];
 
-      if (transitioning) {
+      // Vehicle driving physics for selected bus
+      const throttle = (keys.forward ? 1 : 0) - (keys.backward ? 1 : 0);
+      const steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+      const isBraking = keys.brake || (keys.backward && activeBus.speed > 0.5);
+
+      if (keys.brake) {
+        const decel = activeBus.brakeForce * dt;
+        if (Math.abs(activeBus.speed) <= decel) activeBus.speed = 0;
+        else activeBus.speed -= Math.sign(activeBus.speed) * decel;
+      } else if (throttle !== 0) {
+        const accelRate = throttle > 0 ? activeBus.accel : activeBus.accel * 0.7;
+        activeBus.speed += throttle * accelRate * dt;
+        activeBus.speed = THREE.MathUtils.clamp(activeBus.speed, -activeBus.maxSpeed * 0.45, activeBus.maxSpeed);
+      } else {
+        // Natural rolling resistance
+        const drag = 5.5 * dt;
+        if (Math.abs(activeBus.speed) <= drag) activeBus.speed = 0;
+        else activeBus.speed -= Math.sign(activeBus.speed) * drag;
+      }
+
+      // Smooth front wheel steering & heading integration
+      const targetSteer = steerInput * 0.48;
+      activeBus.steer += (targetSteer - activeBus.steer) * Math.min(1, dt * 10);
+
+      if (Math.abs(activeBus.speed) > 0.15) {
+        const speedFactor = THREE.MathUtils.clamp(Math.abs(activeBus.speed) / 8, 0.25, 1);
+        const dirSign = activeBus.speed >= 0 ? 1 : -1;
+        activeBus.heading += (activeBus.steer / 0.48) * activeBus.turnRate * speedFactor * dirSign * dt;
+      }
+
+      const pos = activeBus.rig.group.position;
+      pos.x += Math.sin(activeBus.heading) * activeBus.speed * dt;
+      pos.z += Math.cos(activeBus.heading) * activeBus.speed * dt;
+      activeBus.rig.group.rotation.y = activeBus.heading;
+
+      // Keep within studio floor bounds
+      pos.x = THREE.MathUtils.clamp(pos.x, -92, 92);
+      pos.z = THREE.MathUtils.clamp(pos.z, -92, 92);
+
+      // Wheel rotation, front steering angle, brake lights & subtle body roll/pitch
+      const wheelDelta = (activeBus.speed * dt) / 0.42;
+      for (let i = 0; i < activeBus.rig.allWheels.length; i++) {
+        activeBus.rig.allWheels[i].rotation.x += wheelDelta;
+      }
+      for (let i = 0; i < activeBus.rig.frontWheels.length; i++) {
+        activeBus.rig.frontWheels[i].rotation.y = activeBus.steer;
+      }
+
+      activeBus.rig.taillightMat.emissiveIntensity = isBraking ? 3.0 : 0.9;
+
+      const targetRoll = -activeBus.steer * (activeBus.speed / activeBus.maxSpeed) * 0.08;
+      const targetPitch = isBraking ? 0.025 : (throttle > 0 ? -0.015 : 0);
+      activeBus.rig.bodyGroup.rotation.z += (targetRoll - activeBus.rig.bodyGroup.rotation.z) * Math.min(1, dt * 8);
+      activeBus.rig.bodyGroup.rotation.x += (targetPitch - activeBus.rig.bodyGroup.rotation.x) * Math.min(1, dt * 8);
+
+      hudSpeed.textContent = Math.round(Math.abs(activeBus.speed) * 3.2);
+
+      if (chaseCam && activeView !== 'all') {
+        scratchEuler.set(0, activeBus.heading, 0);
+        scratchCamPos.copy(chaseOffset).applyEuler(scratchEuler).add(pos);
+        scratchTarget.copy(chaseTargetOffset).applyEuler(scratchEuler).add(pos);
+        const camAlpha = 1 - Math.exp(-6 * dt);
+        camera.position.lerp(scratchCamPos, camAlpha);
+        controls.target.lerp(scratchTarget, camAlpha);
+      } else if (transitioning) {
         const alpha = 1 - Math.exp(-5 * dt);
         camera.position.lerp(desiredCamPos, alpha);
         controls.target.lerp(desiredTarget, alpha);
