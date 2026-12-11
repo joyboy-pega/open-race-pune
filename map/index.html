@@ -377,7 +377,9 @@
     {
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/",
+        "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/+esm",
+        "meshoptimizer/simplifier": "https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js"
       }
     }
   </script>
@@ -385,9 +387,17 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import RAPIER from '@dimforge/rapier3d-compat';
+    import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+
+    await Promise.all([RAPIER.init(), MeshoptSimplifier.ready]);
 
     // -------------------------------------------------------------------------
-    // 1. REAL-WORLD GOOGLE MAPS / OSM GPS + ELEVATION -> 3D LOCAL PROJECTION
+    // 1. REAL-WORLD GPS -> FLAT 3D LOCAL PROJECTION
     // -------------------------------------------------------------------------
     const ORIGIN_LAT = 18.501736;
     const ORIGIN_LON = 73.856375;
@@ -422,6 +432,12 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new SMAAPass());
+    composer.addPass(new OutputPass());
+    composer.setSize(window.innerWidth, window.innerHeight);
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
@@ -448,11 +464,12 @@
     scene.add(dirLight.target);
 
     // Ink outline helper (crisp dark lines on architectural meshes)
-    const inkLineMat = new THREE.LineBasicMaterial({ color: 0x292929, transparent: true, opacity: 0.72 });
+    const inkLineMat = new THREE.LineBasicMaterial({ color: 0x292929, transparent: true, opacity: 0.72, linewidth: 1 });
     function addInk(mesh, threshold = 20) {
       const edges = new THREE.EdgesGeometry(mesh.geometry, threshold);
       const line = new THREE.LineSegments(edges, inkLineMat);
       mesh.add(line);
+      mesh.userData.hasInkOutline = true;
       return mesh;
     }
 
@@ -578,13 +595,28 @@
       [18.455254, 73.859242]
     ];
 
-    const roadWaypoints = SATARA_ROUTE_GPS.map(([lat, lon]) =>
+    const sourceRoadWaypoints = SATARA_ROUTE_GPS.map(([lat, lon]) =>
       gpsToWorld(lat, lon, 0)
     );
 
-    const routeCurve = new THREE.CatmullRomCurve3(roadWaypoints, false, 'catmullrom', 0.35);
     const ROAD_WIDTH = 22;
     const HALF_ROAD = ROAD_WIDTH * 0.5;
+    // Relax the GPS polyline before fitting the spline. This rounds tight
+    // mapped corners enough to prevent the wide road ribbon from folding or
+    // forming pointed miter spikes. Endpoints stay anchored to their GPS fixes.
+    function smoothRoadWaypoints(points, passes = 4) {
+      let current = points.map((point) => point.clone());
+      for (let pass = 0; pass < passes; pass++) {
+        const next = current.map((point) => point.clone());
+        for (let i = 1; i < current.length - 1; i++) {
+          next[i].copy(current[i - 1]).addScaledVector(current[i], 2).add(current[i + 1]).multiplyScalar(0.25);
+        }
+        current = next;
+      }
+      return current;
+    }
+    const roadWaypoints = smoothRoadWaypoints(sourceRoadWaypoints);
+    const routeCurve = new THREE.CatmullRomCurve3(roadWaypoints, false, 'centripetal');
     const SAMPLES = 600;
     const upVec = new THREE.Vector3(0, 1, 0);
 
@@ -592,6 +624,48 @@
     for (let i = 0; i <= SAMPLES; i++) {
       sampledPoints.push(routeCurve.getPointAt(i / SAMPLES));
     }
+
+    const FIXED_DT = 1 / 60;
+    const physicsWorld = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    physicsWorld.timestep = FIXED_DT;
+    const groundCollider = RAPIER.ColliderDesc.cuboid(1800, 0.2, 2100)
+      .setTranslation(0, -0.2, 1250);
+    physicsWorld.createCollider(groundCollider);
+
+    function addRoadBoundaryColliders() {
+      const chunkSamples = 5;
+      const halfThickness = 0.3;
+      for (let i = 0; i < SAMPLES; i += chunkSamples) {
+        const start = routeCurve.getPointAt(i / SAMPLES);
+        const end = routeCurve.getPointAt(Math.min(1, (i + chunkSamples) / SAMPLES));
+        const dx = end.x - start.x;
+        const dz = end.z - start.z;
+        const length = Math.hypot(dx, dz);
+        const yaw = Math.atan2(dx, dz);
+        const rightX = -Math.cos(yaw);
+        const rightZ = Math.sin(yaw);
+        const midpointX = (start.x + end.x) * 0.5;
+        const midpointZ = (start.z + end.z) * 0.5;
+        const rotation = { x: 0, y: Math.sin(yaw * 0.5), z: 0, w: Math.cos(yaw * 0.5) };
+
+        for (const side of [-1, 1]) {
+          const body = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed()
+            .setTranslation(
+              midpointX + rightX * side * (HALF_ROAD + halfThickness),
+              0.65,
+              midpointZ + rightZ * side * (HALF_ROAD + halfThickness)
+            )
+            .setRotation(rotation));
+          physicsWorld.createCollider(
+            RAPIER.ColliderDesc.cuboid(halfThickness, 0.65, length * 0.5 + 0.35)
+              .setFriction(0.85)
+              .setRestitution(0.05),
+            body
+          );
+        }
+      }
+    }
+    addRoadBoundaryColliders();
 
     function getNearestRoadPoint(wx, wz) {
       let best = sampledPoints[0];
@@ -631,6 +705,25 @@
     }
     groundGeo.setAttribute('color', new THREE.BufferAttribute(gColors, 3));
     groundGeo.computeVertexNormals();
+    const groundIndicesBeforeOptimization = groundGeo.index.count;
+    const groundTargetIndexCount = Math.floor((groundIndicesBeforeOptimization * 0.25) / 3) * 3;
+    const [optimizedGroundIndices, groundSimplificationError] = MeshoptSimplifier.simplify(
+      Uint32Array.from(groundGeo.index.array),
+      groundGeo.attributes.position.array,
+      3,
+      groundTargetIndexCount,
+      0.005,
+      ['LockBorder']
+    );
+    if (optimizedGroundIndices.length > 0 && optimizedGroundIndices.length < groundIndicesBeforeOptimization) {
+      groundGeo.setIndex(new THREE.BufferAttribute(optimizedGroundIndices, 1));
+      groundGeo.computeVertexNormals();
+    }
+    const groundOptimizationStats = {
+      before: groundIndicesBeforeOptimization / 3,
+      after: groundGeo.index.count / 3,
+      error: groundSimplificationError
+    };
 
     const ground = new THREE.Mesh(
       groundGeo,
@@ -689,30 +782,24 @@
       return geo;
     }
 
-    // High-Contrast Charcoal-Slate Road (#4A4E59) + Terracotta BRTS + Crisp Cream Dashes
+    // Dark asphalt with three marked lanes in each direction.
     const roadCanvas = document.createElement('canvas');
     roadCanvas.width = 512; roadCanvas.height = 512;
     const rCtx = roadCanvas.getContext('2d');
-    rCtx.fillStyle = '#4A4E59';
+    rCtx.fillStyle = '#292B30';
     rCtx.fillRect(0, 0, 512, 512);
-    // Terracotta-red Rainbow BRTS central bus lanes
-    rCtx.fillStyle = '#B85D47';
-    rCtx.fillRect(204, 0, 104, 512);
     // Ink edge curbs
     rCtx.fillStyle = '#292929';
     rCtx.fillRect(0, 0, 12, 512);
     rCtx.fillRect(500, 0, 12, 512);
-    // Amber BRTS divider lines
-    rCtx.fillStyle = '#E7C96D';
-    rCtx.fillRect(198, 0, 7, 512);
-    rCtx.fillRect(307, 0, 7, 512);
-    // Crisp cream lane dashes
+    // Five lane dividers create three lanes per direction; the center divider
+    // is solid to keep opposing traffic separated.
     rCtx.fillStyle = '#FFFDF7';
-    for (let y = 0; y < 512; y += 64) {
-      rCtx.fillRect(104, y, 6, 36);
-      rCtx.fillRect(253, y, 5, 30);
-      rCtx.fillRect(402, y, 6, 36);
+    for (const x of [84, 170, 340, 426]) {
+      for (let y = 0; y < 512; y += 64) rCtx.fillRect(x, y, 5, 34);
     }
+    rCtx.fillRect(252, 0, 3, 512);
+    rCtx.fillRect(258, 0, 3, 512);
 
     const roadTex = new THREE.CanvasTexture(roadCanvas);
     roadTex.wrapS = THREE.RepeatWrapping;
@@ -865,6 +952,7 @@
       const pt = routeCurve.getPointAt(t);
       const tan = routeCurve.getTangentAt(t).normalize();
       const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+      [-1, 1].forEach((side) => {
       const shelter = new THREE.Group();
       const platform = addInk(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 14), brtsBaseMat));
       platform.position.y = 0.25;
@@ -886,9 +974,10 @@
       );
       sign.position.set(0, 4.55, 7.3);
       shelter.add(platform, glass, roof, sign);
-      shelter.position.set(pt.x + right.x * (HALF_ROAD + 2.2), pt.y, pt.z + right.z * (HALF_ROAD + 2.2));
-      shelter.rotation.y = Math.atan2(tan.x, tan.z);
+      shelter.position.set(pt.x + right.x * side * (HALF_ROAD + 2.2), pt.y, pt.z + right.z * side * (HALF_ROAD + 2.2));
+      shelter.rotation.y = Math.atan2(tan.x * side, tan.z * side);
       scene.add(shelter);
+      });
     });
 
     // Checkpoints
@@ -1116,7 +1205,7 @@
         const dzT = (tz - taljaiCenter.z) / 540;
         const dT = dxT * dxT + dzT * dzT;
         const nearT = getNearestRoadPoint(tx, tz);
-        ty = nearT.pt.y + (dT < 1.3 ? Math.pow(1.3 - dT, 1.35) * 76 : 0);
+        ty = nearT.pt.y;
       } else {
         const zooPt = gpsToWorld(18.4535, 73.8625, 0);
         tx = zooPt.x + (Math.random() - 0.5) * 260;
@@ -1237,7 +1326,7 @@
         mesh: g,
         t: i / 20,
         dir: i % 3 === 0 ? -1 : 1,
-        laneOffset: (i % 3 === 0 ? -7.4 : 7.4) + (Math.random() - 0.5) * 1.4,
+        laneOffset: (i % 2 === 0 ? -1 : 1) * [1.85, 5.5, 9.15][Math.floor(i / 2) % 3] + (Math.random() - 0.5) * 0.45,
         speed: 0.008 + Math.random() * 0.006
       });
     }
@@ -1280,6 +1369,29 @@
       pos: startPt.clone(),
       heading: startHeading, speed: 0, maxSpeed: 42, accel: 24, brake: 36, progressT: 0, checkpointsPassed: 0
     };
+    const busPhysicsBody = physicsWorld.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(startPt.x, 0, startPt.z)
+        .setGravityScale(0)
+        .setLinearDamping(0.15)
+        .setCanSleep(false)
+        .setCcdEnabled(true)
+        .lockRotations()
+    );
+    physicsWorld.createCollider(
+      RAPIER.ColliderDesc.cuboid(1.25, 1.5, 4.4)
+        .setTranslation(0, 1.55, 0)
+        .setFriction(0.85)
+        .setRestitution(0.03),
+      busPhysicsBody
+    );
+    busPhysicsBody.setRotation({
+      x: 0,
+      y: Math.sin(startHeading * 0.5),
+      z: 0,
+      w: Math.cos(startHeading * 0.5)
+    }, true);
+    let physicsAccumulator = 0;
     bus.position.copy(vehicle.pos);
     bus.rotation.y = vehicle.heading;
 
@@ -1334,7 +1446,7 @@
       hintEl.textContent = mode === 'orbit'
         ? 'DRAG • ORBIT  /  SCROLL • ZOOM  /  RIGHT-DRAG • PAN'
         : mode === 'tour'
-          ? 'FLYOVER TOUR  •  NH 60 SATARA ROAD'
+          ? 'CAMERA TOUR  •  NH 60 SATARA ROAD'
           : 'WASD / ARROWS • DRIVE  /  R • RESET';
     }
 
@@ -1348,6 +1460,10 @@
     function resetBusToStart() {
       vehicle.pos.copy(roadWaypoints[0]).add(new THREE.Vector3(3.5, 0, 12));
       vehicle.heading = 0; vehicle.speed = 0; vehicle.progressT = 0; vehicle.checkpointsPassed = 0;
+      busPhysicsBody.setTranslation({ x: vehicle.pos.x, y: 0, z: vehicle.pos.z }, true);
+      busPhysicsBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      busPhysicsBody.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+      physicsAccumulator = 0;
       checkpointMeshes.forEach((c) => { c.reached = false; });
       document.getElementById('hud-cp').textContent = `0 / ${checkpointMeshes.length}`;
     }
@@ -1462,6 +1578,59 @@
 
     let lastHudSpeed = -1, lastHudPct = -1;
 
+    function addInstancedInkOutline(mesh, threshold = 20) {
+      if (mesh.count === 0) return;
+      const edgeGeometry = new THREE.EdgesGeometry(mesh.geometry, threshold);
+      const sourcePositions = edgeGeometry.attributes.position;
+      const positions = new Float32Array(sourcePositions.count * mesh.count * 3);
+      const instanceMatrix = new THREE.Matrix4();
+      const vertex = new THREE.Vector3();
+      let write = 0;
+
+      for (let instance = 0; instance < mesh.count; instance++) {
+        mesh.getMatrixAt(instance, instanceMatrix);
+        instanceMatrix.premultiply(mesh.matrixWorld);
+        for (let i = 0; i < sourcePositions.count; i++) {
+          vertex.fromBufferAttribute(sourcePositions, i).applyMatrix4(instanceMatrix);
+          positions[write++] = vertex.x;
+          positions[write++] = vertex.y;
+          positions[write++] = vertex.z;
+        }
+      }
+
+      const outlineGeometry = new THREE.BufferGeometry();
+      outlineGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      outlineGeometry.computeBoundingSphere();
+      const outline = new THREE.LineSegments(outlineGeometry, inkLineMat);
+      outline.frustumCulled = false;
+      scene.add(outline);
+      edgeGeometry.dispose();
+    }
+
+    function outlineUnoutlinedSceneMeshes() {
+      scene.updateMatrixWorld(true);
+      const meshes = [];
+      scene.traverse((object) => {
+        if (object.isMesh && !object.userData.hasInkOutline) meshes.push(object);
+      });
+      meshes.forEach((mesh) => {
+        if (mesh.isInstancedMesh) addInstancedInkOutline(mesh);
+        else addInk(mesh);
+      });
+      return meshes.length;
+    }
+
+    const outlinedMeshCount = outlineUnoutlinedSceneMeshes();
+    window.__OPEN_RACE_DIAGNOSTICS__ = {
+      rapierReady: true,
+      postProcessingPasses: composer.passes.length,
+      meshOptimization: groundOptimizationStats,
+      boundaryColliderCount: physicsWorld.colliders.len(),
+      outlinedMeshCount,
+      outlineReady: true,
+      getDriveState: () => ({ mode, speed: vehicle.speed, throttling: keys.up })
+    };
+
     renderer.setAnimationLoop(() => {
       const dt = Math.min(clock.getDelta(), 0.05);
 
@@ -1493,22 +1662,24 @@
         const dirSign = vehicle.speed >= -0.1 ? 1 : -1;
         vehicle.heading += steerInput * 1.85 * speedFactor * dirSign * dt;
 
-        vehicle.pos.x += Math.sin(vehicle.heading) * vehicle.speed * dt;
-        vehicle.pos.z += Math.cos(vehicle.heading) * vehicle.speed * dt;
-
-        const roadSample = sampleRoadSmooth(vehicle.pos);
-        const idx = roadSample.idx;
-        vehicle.pos.y = THREE.MathUtils.lerp(vehicle.pos.y, roadSample.y + 0.24, 1 - Math.exp(-16 * dt));
-
-        const dx = vehicle.pos.x - roadSample.x, dz = vehicle.pos.z - roadSample.z;
-        const lateralDist = Math.hypot(dx, dz);
-        const maxLateral = HALF_ROAD - 1.5;
-        if (lateralDist > maxLateral && lateralDist > 0.001) {
-          const scale = maxLateral / lateralDist;
-          vehicle.pos.x = roadSample.x + dx * scale;
-          vehicle.pos.z = roadSample.z + dz * scale;
-          vehicle.speed *= 0.96;
+        busPhysicsBody.setLinvel({
+          x: Math.sin(vehicle.heading) * vehicle.speed,
+          y: 0,
+          z: Math.cos(vehicle.heading) * vehicle.speed
+        }, true);
+        busPhysicsBody.setRotation({
+          x: 0,
+          y: Math.sin(vehicle.heading * 0.5),
+          z: 0,
+          w: Math.cos(vehicle.heading * 0.5)
+        }, true);
+        physicsAccumulator += dt;
+        while (physicsAccumulator >= FIXED_DT) {
+          physicsWorld.step();
+          physicsAccumulator -= FIXED_DT;
         }
+        const physicsPosition = busPhysicsBody.translation();
+        vehicle.pos.set(physicsPosition.x, 0, physicsPosition.z);
 
         bus.position.copy(vehicle.pos);
         bus.rotation.y = vehicle.heading;
@@ -1527,6 +1698,7 @@
         scratchSmoothLookAt.lerp(scratchLookAt, 1 - Math.exp(-12 * dt));
         camera.lookAt(scratchSmoothLookAt);
 
+        const idx = findClosestSampleIndex(vehicle.pos);
         vehicle.progressT = idx / SAMPLES;
         checkpointMeshes.forEach((cp, cIdx) => {
           if (!cp.reached && vehicle.pos.distanceTo(cp.pt) < 18) {
@@ -1561,13 +1733,14 @@
       }
 
       drawMinimap(mode === 'drive' ? vehicle.pos : (mode === 'tour' ? routeCurve.getPointAt(tourT) : controls.target));
-      renderer.render(scene, camera);
+      composer.render(dt);
     });
 
     function onResize() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
     }
     window.addEventListener('resize', onResize);
 
@@ -1583,6 +1756,8 @@
         }
       });
       renderer.dispose();
+      composer.dispose();
+      physicsWorld.free();
     });
   </script>
 </body>

@@ -31,3 +31,19 @@ Our first major milestone focuses on delivering a complete, playable multiplayer
 ## Contributing
 
 Contributions, ideas, and feedback are welcome! Feel free to open an issue or submit a pull request.
+
+## Local Preview & Browser Check
+
+Install the project tools, then start the map preview at `http://127.0.0.1:4173/map/index.html`:
+
+```sh
+npm install
+node scripts/serve-static.js
+```
+
+Install Playwright’s Chromium browser once and run the map check with:
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
