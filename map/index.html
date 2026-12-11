@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Race Pune — Swargate to Katraj</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #F4F0E8;
+      --card: rgba(255, 253, 247, 0.90);
+      --ink: #292929;
+      --muted: rgba(41, 41, 41, 0.62);
+      --line: rgba(41, 41, 41, 0.14);
+      --terra: #D98B70;
+      --leaf: #8EAD83;
+      --sun: #E7C96D;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    body.night {
+      --paper: #172036;
+      --card: rgba(24, 33, 58, 0.88);
+      --ink: #EDE8DC;
+      --muted: rgba(237, 232, 220, 0.62);
+      --line: rgba(237, 232, 220, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      user-select: none;
+      transition: background 0.6s ease, color 0.6s ease;
+    }
+
+    #canvas-container { position: fixed; inset: 0; }
+
+    /* Subtle paper grain & soft vignette matching editorial diorama */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0.24;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .45 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    }
+    body.night::after { opacity: 0.12; mix-blend-mode: screen; }
+
+    .hud-top-left {
+      position: fixed;
+      top: 20px;
+      left: 22px;
+      z-index: 10;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 18px;
+      max-width: 330px;
+      box-shadow: 0 14px 32px -16px rgba(41, 41, 41, 0.22);
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--terra);
+      margin-bottom: 4px;
+    }
+
+    .hud-top-left h1 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 28px;
+      line-height: 1.02;
+      margin-bottom: 5px;
+    }
+
+    .hud-top-left p {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .controls-hint {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid var(--line);
+      letter-spacing: 0.04em;
+    }
+
+    .hud-top-right {
+      position: fixed;
+      top: 20px;
+      right: 22px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .toolbar-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .mode-bar {
+      display: flex;
+      gap: 3px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px;
+      box-shadow: 0 10px 24px -14px rgba(41, 41, 41, 0.2);
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { color: var(--ink); background: var(--line); }
+    .btn.active { background: var(--ink); color: var(--paper); }
+
+    .minimap-card {
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 14px 32px -16px rgba(41, 41, 41, 0.22);
+    }
+
+    .minimap-label {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #minimap {
+      width: 146px;
+      height: 220px;
+      border-radius: 8px;
+      background: rgba(41, 41, 41, 0.05);
+      border: 1px solid var(--line);
+    }
+    body.night #minimap { background: rgba(10, 15, 30, 0.6); }
+
+    .landmark-card {
+      position: fixed;
+      left: 22px;
+      top: 192px;
+      z-index: 10;
+      width: 295px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: none;
+      box-shadow: 0 14px 30px -14px rgba(41, 41, 41, 0.25);
+    }
+    .landmark-card.show { display: block; }
+    .landmark-card h3 { font-family: var(--serif); font-size: 20px; font-weight: 400; margin-bottom: 3px; }
+    .landmark-card p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .landmark-card .coords { margin-top: 6px; font-family: var(--mono); font-size: 10px; color: var(--terra); }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 20px;
+      left: 22px;
+      right: 22px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .landmark-bar, .drive-hud {
+      pointer-events: auto;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      box-shadow: 0 14px 32px -16px rgba(41, 41, 41, 0.24);
+    }
+
+    .drive-hud {
+      border-radius: 16px;
+      padding: 10px 16px;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .stat { display: flex; flex-direction: column; gap: 2px; }
+    .stat-label { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .stat-value { font-family: var(--mono); font-size: 18px; font-weight: 600; }
+
+    .progress-wrap { width: 150px; display: flex; flex-direction: column; gap: 5px; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--terra); }
+
+    .touch-controls {
+      position: fixed;
+      bottom: 84px;
+      left: 16px;
+      right: 16px;
+      z-index: 11;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    @media (pointer: coarse) {
+      .touch-controls.visible { display: flex; }
+      .landmark-bar { display: none; }
+    }
+    .touch-group { display: flex; gap: 10px; pointer-events: auto; }
+    .touch-btn {
+      width: 56px; height: 56px; border-radius: 16px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      font-family: var(--mono); font-size: 16px; font-weight: 600; touch-action: none;
+    }
+    .touch-btn:active { background: var(--ink); color: var(--paper); }
+
+    .toast {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 15;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="toast" class="toast">Checkpoint</div>
+
+  <div class="hud-top-left">
+    <div class="badge">NH 60 • Pune Miniature</div>
+    <h1>Swargate → Katraj</h1>
+    <p>
+      Warm ink-illustrated Pune corridor: Swargate Chowk &amp; Flyover, Market Yard,
+      Padmavati &amp; Taljai Tekdi, KK Market, Balajinagar &amp; Katraj Lake.
+    </p>
+    <div class="controls-hint" id="controls-hint">
+      DRAG • ORBIT &nbsp;/&nbsp; SCROLL • ZOOM &nbsp;/&nbsp; RIGHT-DRAG • PAN
+    </div>
+  </div>
+
+  <div id="landmark-card" class="landmark-card">
+    <h3 id="lm-title">Swargate</h3>
+    <p id="lm-desc"></p>
+    <div id="lm-coords" class="coords"></div>
+  </div>
+
+  <div class="hud-top-right">
+    <div class="toolbar-row">
+      <div class="mode-bar">
+        <button class="btn active" id="btn-orbit">Orbit</button>
+        <button class="btn" id="btn-tour">Flyover</button>
+        <button class="btn" id="btn-drive">Drive</button>
+      </div>
+      <div class="mode-bar">
+        <button class="btn active" id="btn-day">Day</button>
+        <button class="btn" id="btn-sunset">Warm</button>
+        <button class="btn" id="btn-night">Night</button>
+      </div>
+    </div>
+
+    <div class="minimap-card">
+      <div class="minimap-label">
+        <span>SWARGATE</span>
+        <span id="minimap-pct">0%</span>
+      </div>
+      <canvas id="minimap" width="146" height="220"></canvas>
+      <div class="minimap-label">
+        <span>KATRAJ</span>
+        <span>5.85 KM</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="touch-controls" id="touch-controls">
+    <div class="touch-group">
+      <button class="touch-btn" id="t-left">◀</button>
+      <button class="touch-btn" id="t-right">▶</button>
+    </div>
+    <div class="touch-group">
+      <button class="touch-btn" id="t-brake">BRK</button>
+      <button class="touch-btn" id="t-gas">GO</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="landmark-bar" id="landmark-bar">
+      <button class="btn" data-idx="0">Swargate</button>
+      <button class="btn" data-idx="1">Market Yard</button>
+      <button class="btn" data-idx="2">Padmavati &amp; Taljai</button>
+      <button class="btn" data-idx="3">KK Market</button>
+      <button class="btn" data-idx="4">Balajinagar</button>
+      <button class="btn" data-idx="5">Katraj Lake</button>
+    </div>
+
+    <div class="drive-hud">
+      <div class="stat">
+        <span class="stat-label">Speed</span>
+        <span class="stat-value"><span id="hud-speed">0</span> <small style="font-size:10px;color:var(--muted)">km/h</small></span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Elev</span>
+        <span class="stat-value"><span id="hud-elev">574</span> <small style="font-size:10px;color:var(--muted)">m</small></span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Stops</span>
+        <span class="stat-value" id="hud-cp">0 / 8</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="minimap-label">
+          <span>Route</span>
+          <span id="hud-progress-txt">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="hud-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // -------------------------------------------------------------------------
+    // 1. REAL-WORLD GOOGLE MAPS / OSM GPS + ELEVATION -> 3D LOCAL PROJECTION
+    // -------------------------------------------------------------------------
+    const ORIGIN_LAT = 18.501736;
+    const ORIGIN_LON = 73.856375;
+    const BASE_ELEV = 570.0;
+    const METERS_PER_DEG_LAT = 111132;
+    const METERS_PER_DEG_LON = 111320 * Math.cos((ORIGIN_LAT * Math.PI) / 180);
+    const MAP_SCALE = 0.50;
+    const ELEV_SCALE = 0.90;
+
+    function gpsToWorld(lat, lon, y = 0) {
+      return new THREE.Vector3(
+        (lon - ORIGIN_LON) * METERS_PER_DEG_LON * MAP_SCALE,
+        y,
+        (ORIGIN_LAT - lat) * METERS_PER_DEG_LAT * MAP_SCALE
+      );
+    }
+
+    function elevToY(elevMeters) {
+      return (elevMeters - BASE_ELEV) * ELEV_SCALE;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. INK-ILLUSTRATED DIORAMA SCENE, CAMERA & LIGHTING
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 3600);
+    camera.position.set(95, 78, -95);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.46;
+    controls.minDistance = 14;
+    controls.maxDistance = 1350;
+    controls.target.set(0, 3, 120);
+
+    const hemiLight = new THREE.HemisphereLight(0xFFFDF7, 0xD6CBB8, 1.05);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xFFF6E0, 1.65);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 40;
+    dirLight.shadow.camera.far = 1400;
+    const shadowSpan = 420;
+    dirLight.shadow.camera.left = -shadowSpan;
+    dirLight.shadow.camera.right = shadowSpan;
+    dirLight.shadow.camera.top = shadowSpan;
+    dirLight.shadow.camera.bottom = -shadowSpan;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+    scene.add(dirLight.target);
+
+    // Ink outline helper (crisp dark lines on architectural meshes)
+    const inkLineMat = new THREE.LineBasicMaterial({ color: 0x292929, transparent: true, opacity: 0.72 });
+    function addInk(mesh, threshold = 20) {
+      const edges = new THREE.EdgesGeometry(mesh.geometry, threshold);
+      const line = new THREE.LineSegments(edges, inkLineMat);
+      mesh.add(line);
+      return mesh;
+    }
+
+    const lampBulbMat = new THREE.MeshStandardMaterial({
+      color: 0xFFF3B0, emissive: 0xF5B700, emissiveIntensity: 0.1, roughness: 0.3
+    });
+    const buildingMats = [];
+
+    const TIME_PRESETS = {
+      day: {
+        bg: 0xEFEBE2, fog: 0xEFEBE2, fogDensity: 0.00042,
+        hemiSky: 0xFFFDF7, hemiGround: 0xD6CBB8, hemiInt: 1.05,
+        dirColor: 0xFFF6E0, dirInt: 1.65, inkOpacity: 0.72,
+        lampEmissive: 0.1, winGlow: 0.0, nightBody: false
+      },
+      sunset: {
+        bg: 0xF2DEC6, fog: 0xF2DEC6, fogDensity: 0.00052,
+        hemiSky: 0xFFE8C8, hemiGround: 0xC4A78B, hemiInt: 0.92,
+        dirColor: 0xFFB076, dirInt: 1.85, inkOpacity: 0.74,
+        lampEmissive: 0.9, winGlow: 0.35, nightBody: false
+      },
+      night: {
+        bg: 0x172036, fog: 0x172036, fogDensity: 0.00065,
+        hemiSky: 0x334155, hemiGround: 0x111827, hemiInt: 0.65,
+        dirColor: 0xA5C4EE, dirInt: 0.75, inkOpacity: 0.45,
+        lampEmissive: 2.6, winGlow: 0.85, nightBody: true
+      }
+    };
+
+    function applyTimePreset(key) {
+      const p = TIME_PRESETS[key];
+      scene.background = new THREE.Color(p.bg);
+      scene.fog = new THREE.FogExp2(p.fog, p.fogDensity);
+      hemiLight.color.setHex(p.hemiSky);
+      hemiLight.groundColor.setHex(p.hemiGround);
+      hemiLight.intensity = p.hemiInt;
+      dirLight.color.setHex(p.dirColor);
+      dirLight.intensity = p.dirInt;
+      inkLineMat.opacity = p.inkOpacity;
+      lampBulbMat.emissiveIntensity = p.lampEmissive;
+      buildingMats.forEach((m) => { m.emissiveIntensity = p.winGlow; });
+      document.body.classList.toggle('night', p.nightBody);
+
+      document.getElementById('btn-day').classList.toggle('active', key === 'day');
+      document.getElementById('btn-sunset').classList.toggle('active', key === 'sunset');
+      document.getElementById('btn-night').classList.toggle('active', key === 'night');
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. ILLUSTRATED FACADE & ROAD TEXTURES (Warm Paper / Ink Palette)
+    // -------------------------------------------------------------------------
+    function createIllustratedFacade(wallHex, trimHex, isModern = false) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = wallHex;
+      ctx.fillRect(0, 0, 256, 512);
+
+      // Subtle architectural floor lines
+      ctx.strokeStyle = 'rgba(41,41,41,0.18)';
+      ctx.lineWidth = 2;
+      for (let y = 48; y < 512; y += 52) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+      }
+
+      // Ground-floor Pune shopfronts & awnings
+      ctx.fillStyle = trimHex;
+      ctx.fillRect(0, 446, 256, 14);
+      ctx.strokeStyle = '#292929';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 446, 254, 14);
+      for (let sx = 14; sx < 242; sx += 58) {
+        ctx.fillStyle = '#4A4E5A';
+        ctx.fillRect(sx, 462, 44, 50);
+        ctx.strokeRect(sx, 462, 44, 50);
+      }
+
+      // Crisp ink-framed windows
+      for (let row = 0; row < 8; row++) {
+        const wy = 16 + row * 52;
+        for (let col = 0; col < 4; col++) {
+          const wx = 18 + col * 58;
+          ctx.fillStyle = isModern ? '#A9C8DA' : (Math.random() > 0.3 ? '#3A4352' : '#E7C96D');
+          ctx.fillRect(wx, wy, 36, 28);
+          ctx.strokeStyle = '#292929';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(wx, wy, 36, 28);
+          // Window mullion
+          ctx.beginPath(); ctx.moveTo(wx + 18, wy); ctx.lineTo(wx + 18, wy + 28); ctx.stroke();
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. 100% REAL-WORLD SATARA ROAD (NH 60) SPLINE FROM OSRM + OPEN-METEO
+    //    55 [lat, lon, elevationMetersASL] points (5,845.3 m; 570 m -> 659 m)
+    // -------------------------------------------------------------------------
+    const SATARA_REAL_3D = [
+      [18.501736, 73.856375, 574.0], [18.501248, 73.856123, 577.0], [18.501153, 73.855425, 577.0],
+      [18.501280, 73.854253, 575.0], [18.501306, 73.854045, 570.0], [18.500710, 73.854012, 571.0],
+      [18.500438, 73.854019, 571.0], [18.499839, 73.853933, 573.0], [18.499386, 73.853956, 573.0],
+      [18.497756, 73.854101, 578.0], [18.497351, 73.854179, 577.0], [18.497290, 73.854225, 577.0],
+      [18.497094, 73.854641, 577.0], [18.496989, 73.855436, 580.0], [18.496767, 73.857273, 581.0],
+      [18.496706, 73.857828, 580.0], [18.496522, 73.858120, 581.0], [18.495900, 73.858133, 581.0],
+      [18.494978, 73.858101, 581.0], [18.494059, 73.857995, 583.0], [18.493260, 73.857876, 584.0],
+      [18.492412, 73.857801, 588.0], [18.491500, 73.857777, 589.0], [18.490824, 73.857738, 590.0],
+      [18.489957, 73.857661, 589.0], [18.489115, 73.857549, 590.0], [18.487905, 73.857544, 591.0],
+      [18.486926, 73.857620, 593.0], [18.485914, 73.857683, 592.0], [18.484988, 73.857695, 594.0],
+      [18.484152, 73.857623, 595.0], [18.483332, 73.857486, 597.0], [18.482555, 73.857366, 598.0],
+      [18.481672, 73.857324, 598.0], [18.481055, 73.857308, 598.0], [18.479188, 73.857334, 603.0],
+      [18.478538, 73.857320, 604.0], [18.477521, 73.857267, 601.0], [18.477087, 73.857101, 599.0],
+      [18.476503, 73.856646, 604.0], [18.475923, 73.856389, 604.0], [18.474981, 73.856382, 607.0],
+      [18.473562, 73.856465, 606.0], [18.471218, 73.857028, 611.0], [18.468867, 73.857647, 617.0],
+      [18.466599, 73.857952, 625.0], [18.463581, 73.858221, 631.0], [18.462136, 73.858194, 635.0],
+      [18.460274, 73.858113, 641.0], [18.459307, 73.858086, 643.0], [18.458608, 73.858129, 652.0],
+      [18.456745, 73.858566, 657.0], [18.455623, 73.858742, 659.0], [18.455174, 73.858837, 659.0],
+      [18.455019, 73.858829, 659.0]
+    ];
+
+    const roadWaypoints = SATARA_REAL_3D.map(([lat, lon, elev]) =>
+      gpsToWorld(lat, lon, elevToY(elev))
+    );
+
+    const routeCurve = new THREE.CatmullRomCurve3(roadWaypoints, false, 'catmullrom', 0.35);
+    const ROAD_WIDTH = 22;
+    const HALF_ROAD = ROAD_WIDTH * 0.5;
+    const SAMPLES = 600;
+    const upVec = new THREE.Vector3(0, 1, 0);
+
+    const sampledPoints = [];
+    for (let i = 0; i <= SAMPLES; i++) {
+      sampledPoints.push(routeCurve.getPointAt(i / SAMPLES));
+    }
+
+    function getNearestRoadPoint(wx, wz) {
+      let best = sampledPoints[0];
+      let bestDistSq = Infinity;
+      for (let i = 0; i <= SAMPLES; i += 2) {
+        const p = sampledPoints[i];
+        const dx = wx - p.x, dz = wz - p.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < bestDistSq) { bestDistSq = dSq; best = p; }
+      }
+      return { pt: best, dist: Math.sqrt(bestDistSq) };
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. ELEVATION-CONFORMING PAPER TERRAIN, TALJAI TEKDI & KATRAJ LAKE
+    // -------------------------------------------------------------------------
+    const taljaiCenter = gpsToWorld(18.4755, 73.8390, 0);
+    const katrajLakePos = gpsToWorld(18.4529, 73.8565, elevToY(659.0) + 0.08);
+
+    const groundGeo = new THREE.PlaneGeometry(3600, 4200, 100, 120);
+    groundGeo.rotateX(-Math.PI / 2);
+    const gPos = groundGeo.attributes.position;
+    const gColors = new Float32Array(gPos.count * 3);
+    const colPaper = new THREE.Color(0xEDE6D8);
+    const colLeaf = new THREE.Color(0xA6BE96);
+    const colHill = new THREE.Color(0x8EAD83);
+    const colTmp = new THREE.Color();
+
+    for (let i = 0; i < gPos.count; i++) {
+      const gx = gPos.getX(i);
+      const gz = gPos.getZ(i) + 1250;
+      const { pt: nearRoad, dist } = getNearestRoadPoint(gx, gz);
+      const baseSlopeY = nearRoad.y - 0.18;
+
+      let hillOffset = 0;
+      let leafWeight = 0.0;
+
+      // Taljai Tekdi on the West
+      const dxT = (gx - taljaiCenter.x) / 380;
+      const dzT = (gz - taljaiCenter.z) / 540;
+      const dT = dxT * dxT + dzT * dzT;
+      if (dT < 1.3) {
+        const h = Math.pow(1.3 - dT, 1.35) * 76;
+        hillOffset += h;
+        leafWeight = Math.min(1, 0.45 + h / 35);
+      }
+
+      // Katraj Ghat foothills in the South
+      if (gz > 2620) {
+        const ghat = (gz - 2620) / 720;
+        hillOffset += ghat * ghat * 68 + Math.sin(gx * 0.008) * 12 * ghat;
+        leafWeight = Math.min(1, 0.35 + ghat);
+      }
+
+      // Eastern ridge
+      const dxE = (gx - 950) / 380;
+      const dzE = (gz - 1600) / 680;
+      const dE = dxE * dxE + dzE * dzE;
+      if (dE < 1.1) {
+        hillOffset += (1.1 - dE) * 32;
+        leafWeight = Math.max(leafWeight, 0.55);
+      }
+
+      // Smoothly flatten hills near Satara Road so road never clips or floats
+      const corridorBlend = THREE.MathUtils.smoothstep(dist, 24, 110);
+      const y = baseSlopeY + hillOffset * corridorBlend;
+      leafWeight *= corridorBlend;
+
+      gPos.setY(i, y);
+      colTmp.copy(colPaper).lerp(hillOffset > 16 ? colHill : colLeaf, leafWeight);
+      gColors[i * 3] = colTmp.r;
+      gColors[i * 3 + 1] = colTmp.g;
+      gColors[i * 3 + 2] = colTmp.b;
+    }
+    groundGeo.setAttribute('color', new THREE.BufferAttribute(gColors, 3));
+    groundGeo.computeVertexNormals();
+
+    const ground = new THREE.Mesh(
+      groundGeo,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0.0 })
+    );
+    ground.position.set(0, 0, 1250);
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Katraj Lake (Soft Sky-Blue Illustrated Water + Cream Stone Rim)
+    const lakeShape = new THREE.Shape();
+    lakeShape.moveTo(-98, -55);
+    lakeShape.quadraticCurveTo(0, -88, 114, -42);
+    lakeShape.quadraticCurveTo(132, 35, 68, 72);
+    lakeShape.quadraticCurveTo(-40, 88, -108, 38);
+    lakeShape.quadraticCurveTo(-132, -15, -98, -55);
+    const katrajLake = addInk(new THREE.Mesh(
+      new THREE.ShapeGeometry(lakeShape).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x9BC3D6, roughness: 0.28, metalness: 0.1 })
+    ), 25);
+    katrajLake.position.copy(katrajLakePos);
+    scene.add(katrajLake);
+
+    // -------------------------------------------------------------------------
+    // 6. PALE STONE-GREY ROADS, ZEBRA CROSSINGS & SWARGATE FLYOVER
+    // -------------------------------------------------------------------------
+    function buildRibbonGeometry(curve, width, segments, yOffset = 0) {
+      const positions = [], uvs = [], indices = [];
+      const right = new THREE.Vector3();
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const pt = curve.getPointAt(t);
+        const tan = curve.getTangentAt(t).normalize();
+        right.crossVectors(tan, upVec).normalize();
+        const l = pt.clone().addScaledVector(right, -width * 0.5);
+        const r = pt.clone().addScaledVector(right, width * 0.5);
+        positions.push(l.x, l.y + yOffset, l.z, r.x, r.y + yOffset, r.z);
+        uvs.push(0, t * 115, 1, t * 115);
+        if (i < segments) {
+          const base = i * 2;
+          indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // High-Contrast Charcoal-Slate Road (#4A4E59) + Terracotta BRTS + Crisp Cream Dashes
+    const roadCanvas = document.createElement('canvas');
+    roadCanvas.width = 512; roadCanvas.height = 512;
+    const rCtx = roadCanvas.getContext('2d');
+    rCtx.fillStyle = '#4A4E59';
+    rCtx.fillRect(0, 0, 512, 512);
+    // Terracotta-red Rainbow BRTS central bus lanes
+    rCtx.fillStyle = '#B85D47';
+    rCtx.fillRect(204, 0, 104, 512);
+    // Ink edge curbs
+    rCtx.fillStyle = '#292929';
+    rCtx.fillRect(0, 0, 12, 512);
+    rCtx.fillRect(500, 0, 12, 512);
+    // Amber BRTS divider lines
+    rCtx.fillStyle = '#E7C96D';
+    rCtx.fillRect(198, 0, 7, 512);
+    rCtx.fillRect(307, 0, 7, 512);
+    // Crisp cream lane dashes
+    rCtx.fillStyle = '#FFFDF7';
+    for (let y = 0; y < 512; y += 64) {
+      rCtx.fillRect(104, y, 6, 36);
+      rCtx.fillRect(253, y, 5, 30);
+      rCtx.fillRect(402, y, 6, 36);
+    }
+
+    const roadTex = new THREE.CanvasTexture(roadCanvas);
+    roadTex.wrapS = THREE.RepeatWrapping;
+    roadTex.wrapT = THREE.RepeatWrapping;
+    roadTex.colorSpace = THREE.SRGBColorSpace;
+    roadTex.anisotropy = 8;
+
+    const roadMesh = new THREE.Mesh(
+      buildRibbonGeometry(routeCurve, ROAD_WIDTH, SAMPLES, 0.08),
+      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92 })
+    );
+    roadMesh.receiveShadow = true;
+    scene.add(roadMesh);
+
+    // Cream Sidewalks
+    const sidewalkMesh = new THREE.Mesh(
+      buildRibbonGeometry(routeCurve, ROAD_WIDTH + 8, SAMPLES, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0xE5DFD3, roughness: 0.95 })
+    );
+    sidewalkMesh.receiveShadow = true;
+    scene.add(sidewalkMesh);
+
+    // Swargate Elevated Flyover (Cream Concrete + Ink Outlines)
+    const flyoverPts = [];
+    for (let i = 0; i <= 12; i++) {
+      const fT = 0.025 + (i / 12) * 0.095;
+      const p = routeCurve.getPointAt(fT);
+      const arch = Math.sin((i / 12) * Math.PI);
+      flyoverPts.push(new THREE.Vector3(p.x - 16, p.y + arch * 6.8 + 0.3, p.z));
+    }
+    const flyoverCurve = new THREE.CatmullRomCurve3(flyoverPts);
+    const flyoverDeck = addInk(new THREE.Mesh(
+      buildRibbonGeometry(flyoverCurve, 9.5, 32, 0.2),
+      new THREE.MeshStandardMaterial({ color: 0xD5D0C7, roughness: 0.9 })
+    ), 25);
+    flyoverDeck.castShadow = true;
+    scene.add(flyoverDeck);
+
+    const pierMat = new THREE.MeshStandardMaterial({ color: 0xEAE4D7, roughness: 0.85 });
+    for (let i = 2; i <= 10; i += 2) {
+      const p = flyoverPts[i];
+      const pier = addInk(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, p.y, 10), pierMat));
+      pier.position.set(p.x, p.y * 0.5, p.z);
+      pier.castShadow = true;
+      scene.add(pier);
+    }
+
+    // Cross-roads + Zebra Crossings aligned to real road elevation
+    const crossRoadMat = new THREE.MeshStandardMaterial({ color: 0x4A4E59, roughness: 0.9 });
+    const zebraMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.9 });
+    function addFeederRoad(lat, lon, length, width, rotY) {
+      const tmp = gpsToWorld(lat, lon, 0);
+      const { pt: nearRoad } = getNearestRoadPoint(tmp.x, tmp.z);
+      const pos = new THREE.Vector3(tmp.x, nearRoad.y + 0.02, tmp.z);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(length, 0.14, width), crossRoadMat);
+      mesh.position.copy(pos);
+      mesh.rotation.y = rotY;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+
+      for (let z = -8; z <= 8; z += 2.2) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.05, 3.2), zebraMat);
+        stripe.position.set(pos.x + z, pos.y + 0.11, pos.z + 10);
+        scene.add(stripe);
+      }
+    }
+    addFeederRoad(18.5018, 73.8562, 460, 16, 0.14);
+    addFeederRoad(18.4868, 73.8615, 560, 14, -0.08);
+    addFeederRoad(18.4732, 73.8565, 380, 12, 0.22);
+    addFeederRoad(18.4568, 73.8610, 520, 16, -0.12);
+
+    // -------------------------------------------------------------------------
+    // 7. ROUNDABOUT GARDENS, PARKS, SHANKAR MAHARAJ MATH & LANDMARKS
+    // -------------------------------------------------------------------------
+    const LANDMARKS = [
+      { name: 'Swargate Hub', t: 0.01, gps: '18.5018° N, 73.8562° E', desc: 'Jedhe Chowk Flyover, Swargate PMPML Terminus & Fountain Roundabout.' },
+      { name: 'Market Yard (Gultekdi)', t: 0.30, gps: '18.4868° N, 73.8683° E', desc: 'Terracotta-roofed wholesale market halls east of Satara Road.' },
+      { name: 'Padmavati & Taljai Tekdi', t: 0.48, gps: '18.4795° N, 73.8540° E', desc: 'Shankar Maharaj Math, Padmavati Park & Taljai Hill rising to the west.' },
+      { name: 'KK Market Chowk', t: 0.62, gps: '18.4732° N, 73.8530° E', desc: 'Busy Dhankawadi–Bibwewadi commercial square & Rainbow BRTS station.' },
+      { name: 'Balajinagar', t: 0.80, gps: '18.4615° N, 73.8515° E', desc: 'Student & residential quarter leading toward Katraj.' },
+      { name: 'Katraj Chowk & Lake', t: 0.985, gps: '18.4544° N, 73.8612° E', desc: 'Katraj Dairy, Rajiv Gandhi Zoological Park & Katraj Lake.' }
+    ];
+
+    // Circular Park / Fountain Gardens (like Coimbatore screenshot!)
+    function addCircularGarden(lat, lon, radius, hasFountain = true) {
+      const tmp = gpsToWorld(lat, lon, 0);
+      const { pt: nearRoad } = getNearestRoadPoint(tmp.x, tmp.z);
+      const pos = new THREE.Vector3(tmp.x, nearRoad.y + 0.08, tmp.z);
+      const grp = new THREE.Group();
+      grp.position.copy(pos);
+
+      const grass = addInk(new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, 0.25, 28),
+        new THREE.MeshStandardMaterial({ color: 0xA8C094, roughness: 0.9 })
+      ));
+      grass.receiveShadow = true;
+      grp.add(grass);
+
+      const ringPath = new THREE.Mesh(
+        new THREE.RingGeometry(radius * 0.55, radius * 0.72, 28).rotateX(-Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0xE5CFC1, roughness: 0.9 })
+      );
+      ringPath.position.y = 0.14;
+      grp.add(ringPath);
+
+      if (hasFountain) {
+        const basin = addInk(new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 0.25, radius * 0.28, 0.9, 18),
+          new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.7 })
+        ));
+        basin.position.y = 0.45;
+        const water = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 0.21, radius * 0.21, 0.95, 18),
+          new THREE.MeshStandardMaterial({ color: 0x9BC3D6, roughness: 0.2 })
+        );
+        water.position.y = 0.46;
+        grp.add(basin, water);
+      }
+      scene.add(grp);
+    }
+
+    addCircularGarden(18.5024, 73.8544, 18, true);  // Swargate Chowk Garden Fountain
+    addCircularGarden(18.4795, 73.8524, 24, false); // Padmavati / Sahakarnagar Park
+    addCircularGarden(18.4564, 73.8626, 19, true);  // Katraj Chowk Garden
+
+    // Swargate PMPML Bus Terminus Canopy (Terracotta Roof + Cream Columns)
+    const swargateBase = gpsToWorld(18.5012, 73.8580, elevToY(577));
+    const depotRoof = addInk(new THREE.Mesh(
+      new THREE.BoxGeometry(34, 1.0, 56),
+      new THREE.MeshStandardMaterial({ color: 0xD98B70, roughness: 0.7 })
+    ));
+    depotRoof.position.set(swargateBase.x, swargateBase.y + 7.2, swargateBase.z);
+    depotRoof.castShadow = true;
+    scene.add(depotRoof);
+    const colMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.7 });
+    [[-12, -20], [12, -20], [-12, 20], [12, 20]].forEach(([ox, oz]) => {
+      const col = addInk(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 7.2, 8), colMat));
+      col.position.set(swargateBase.x + ox, swargateBase.y + 3.6, swargateBase.z + oz);
+      col.castShadow = true;
+      scene.add(col);
+    });
+
+    // Market Yard Wholesale Halls (Cream walls + Terracotta pitched roofs + Ink lines)
+    const hallWallMat = new THREE.MeshStandardMaterial({ color: 0xFAF4E6, roughness: 0.85 });
+    const terraRoofMat = new THREE.MeshStandardMaterial({ color: 0xD98B70, roughness: 0.78 });
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        const tmpW = gpsToWorld(18.4882 - r * 0.0014, 73.8605 + c * 0.0018, 0);
+        const { pt: nearR } = getNearestRoadPoint(tmpW.x, tmpW.z);
+        const wPos = new THREE.Vector3(tmpW.x, nearR.y, tmpW.z);
+        const hall = addInk(new THREE.Mesh(new THREE.BoxGeometry(42, 7.2, 24), hallWallMat));
+        hall.position.set(wPos.x, wPos.y + 3.6, wPos.z);
+        hall.castShadow = true; hall.receiveShadow = true;
+        const roof = addInk(new THREE.Mesh(new THREE.ConeGeometry(25, 5.5, 4).rotateY(Math.PI / 4), terraRoofMat));
+        roof.position.set(wPos.x, wPos.y + 9.9, wPos.z);
+        roof.scale.set(1.2, 1, 0.75);
+        roof.castShadow = true;
+        scene.add(hall, roof);
+      }
+    }
+
+    // Shankar Maharaj Math Temple near Padmavati
+    const mathPos = gpsToWorld(18.4795, 73.8554, 2.2);
+    const tBase = addInk(new THREE.Mesh(
+      new THREE.BoxGeometry(16, 6.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.8 })
+    ));
+    tBase.position.set(mathPos.x, mathPos.y + 3.1, mathPos.z);
+    tBase.castShadow = true;
+    const tShikhara = addInk(new THREE.Mesh(
+      new THREE.ConeGeometry(6.4, 11.5, 8),
+      new THREE.MeshStandardMaterial({ color: 0xE29578, roughness: 0.65 })
+    ));
+    tShikhara.position.set(mathPos.x, mathPos.y + 11.9, mathPos.z);
+    tShikhara.castShadow = true;
+    scene.add(tBase, tShikhara);
+
+    // 12 Rainbow BRTS Stations (Ink-outlined cream & terracotta shelters)
+    const brtsBaseMat = new THREE.MeshStandardMaterial({ color: 0x4A463F, roughness: 0.7 });
+    const brtsGlassMat = new THREE.MeshStandardMaterial({ color: 0xA9C8DA, transparent: true, opacity: 0.55, roughness: 0.2 });
+    [0.02, 0.14, 0.23, 0.31, 0.41, 0.48, 0.62, 0.72, 0.80, 0.87, 0.93, 0.985].forEach((t) => {
+      const pt = routeCurve.getPointAt(t);
+      const tan = routeCurve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+      const shelter = new THREE.Group();
+      const platform = addInk(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 14), brtsBaseMat));
+      platform.position.y = 0.25;
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.4, 13.0), brtsGlassMat);
+      glass.position.y = 1.65;
+      const roof = addInk(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, 14.8), terraRoofMat));
+      roof.position.y = 3.1;
+      roof.castShadow = true;
+      shelter.add(platform, glass, roof);
+      shelter.position.set(pt.x + right.x * (HALF_ROAD + 2.2), pt.y, pt.z + right.z * (HALF_ROAD + 2.2));
+      shelter.rotation.y = Math.atan2(tan.x, tan.z);
+      scene.add(shelter);
+    });
+
+    // Checkpoints
+    const checkpointSpecs = [
+      { t: 0.01, name: 'Swargate Start Gate', color: 0x8EAD83, gantry: true },
+      { t: 0.16, name: 'ST Colony / Panchami', color: 0xA9C8DA },
+      { t: 0.30, name: 'Market Yard Junction', color: 0xE7C96D },
+      { t: 0.48, name: 'Padmavati / Taljai View', color: 0xA9C8DA },
+      { t: 0.62, name: 'KK Market Chowk', color: 0xE7C96D },
+      { t: 0.80, name: 'Balajinagar', color: 0xA9C8DA },
+      { t: 0.91, name: 'Katraj Dairy / Sarpodyan', color: 0xE7C96D },
+      { t: 0.985, name: 'Katraj Finish Gate', color: 0xD98B70, gantry: true }
+    ];
+
+    function createBannerTexture(title, bgHex) {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 140;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 640, 140);
+      ctx.strokeStyle = '#292929';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 628, 128);
+      ctx.fillStyle = '#FFFDF7';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(title, 320, 72);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const checkpointMeshes = [];
+    const gatePillarMat = new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.7 });
+    checkpointSpecs.forEach((cp) => {
+      const pt = routeCurve.getPointAt(cp.t);
+      const tan = routeCurve.getTangentAt(cp.t).normalize();
+      const group = new THREE.Group();
+      group.position.copy(pt);
+      group.rotation.y = Math.atan2(tan.x, tan.z);
+
+      if (cp.gantry) {
+        const pGeo = new THREE.BoxGeometry(1.0, 9.0, 1.0);
+        const lP = new THREE.Mesh(pGeo, gatePillarMat);
+        lP.position.set(-HALF_ROAD - 0.9, 4.5, 0);
+        const rP = new THREE.Mesh(pGeo, gatePillarMat);
+        rP.position.set(HALF_ROAD + 0.9, 4.5, 0);
+        const banner = addInk(new THREE.Mesh(
+          new THREE.BoxGeometry(ROAD_WIDTH + 3.0, 2.5, 0.7),
+          new THREE.MeshStandardMaterial({
+            map: createBannerTexture(cp.name.toUpperCase(), cp.color === 0x8EAD83 ? '#5E7E54' : '#C96A50'),
+            roughness: 0.6
+          })
+        ));
+        banner.position.set(0, 8.0, 0);
+        banner.castShadow = true;
+        group.add(lP, rP, banner);
+      } else {
+        const bMat = new THREE.MeshStandardMaterial({ color: cp.color, roughness: 0.45 });
+        const bGeo = new THREE.CylinderGeometry(0.4, 0.55, 5.0, 10);
+        const lB = addInk(new THREE.Mesh(bGeo, bMat));
+        lB.position.set(-HALF_ROAD - 1.2, 2.5, 0);
+        const rB = addInk(new THREE.Mesh(bGeo, bMat));
+        rB.position.set(HALF_ROAD + 1.2, 2.5, 0);
+        group.add(lB, rB);
+      }
+      scene.add(group);
+      checkpointMeshes.push({ ...cp, pt, reached: false });
+    });
+
+    // -------------------------------------------------------------------------
+    // 8. INK-OUTLINED PASTEL PUNE BUILDINGS, TERRACOTTA ROOFS & WATER TANKS
+    // -------------------------------------------------------------------------
+    const dummy = new THREE.Object3D();
+    const facadeSpecs = [
+      { wall: '#FAF4E6', trim: '#D98B70', modern: false },
+      { wall: '#F5E6CC', trim: '#8EAD83', modern: false },
+      { wall: '#EED9C4', trim: '#E7C96D', modern: false },
+      { wall: '#E4EAF0', trim: '#292929', modern: true }
+    ];
+
+    const facadeBatches = facadeSpecs.map((spec) => {
+      const tex = createIllustratedFacade(spec.wall, spec.trim, spec.modern);
+      const sideMat = new THREE.MeshStandardMaterial({
+        map: tex, emissive: 0xF7D98C, emissiveMap: tex, emissiveIntensity: 0.0, roughness: 0.86
+      });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0xDED7C8, roughness: 0.92 });
+      buildingMats.push(sideMat);
+      return { mats: [sideMat, sideMat, roofMat, roofMat, sideMat, sideMat], entries: [] };
+    });
+
+    const buildingTotal = 320;
+    const tankPositions = [];
+    const pitchedRoofEntries = [];
+
+    for (let i = 0; i < buildingTotal; i++) {
+      const t = (i / buildingTotal) * 0.96 + 0.02;
+      const pt = routeCurve.getPointAt(t);
+      const tan = routeCurve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+
+      const side = i % 2 === 0 ? 1 : -1;
+      const isTaljaiSide = side === -1 && t > 0.36 && t < 0.68;
+      const isMarketYardSide = side === 1 && t > 0.25 && t < 0.36;
+      const dist = isTaljaiSide
+        ? 112 + Math.random() * 55
+        : isMarketYardSide
+          ? 168 + Math.random() * 45
+          : 27 + Math.random() * 92;
+
+      const w = 12 + Math.random() * 14;
+      const d = 12 + Math.random() * 16;
+      const h = (t < 0.22 || (t > 0.55 && t < 0.82) ? 15 : 10) + Math.random() * 20;
+
+      const bx = pt.x + right.x * side * dist;
+      const by = pt.y + h * 0.5 - 0.3;
+      const bz = pt.z + right.z * side * dist;
+      const rotY = Math.atan2(tan.x, tan.z);
+
+      facadeBatches[i % facadeBatches.length].entries.push({ bx, by, bz, w, h, d, rotY });
+      if (i % 3 === 0) {
+        pitchedRoofEntries.push({ bx, y: pt.y + h + 1.8, bz, w, d, rotY });
+      } else if (i % 2 === 0) {
+        tankPositions.push({ x: bx, y: pt.y + h + 0.45, z: bz });
+      }
+    }
+
+    const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+    facadeBatches.forEach((batch) => {
+      const mesh = new THREE.InstancedMesh(unitBoxGeo, batch.mats, batch.entries.length);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      batch.entries.forEach((e, idx) => {
+        dummy.position.set(e.bx, e.by, e.bz);
+        dummy.rotation.set(0, e.rotY, 0);
+        dummy.scale.set(e.w, e.h, e.d);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(idx, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      scene.add(mesh);
+    });
+
+    // Terracotta Pitched Roofs on older Pune wadas / bungalows
+    const pitchedRoofs = new THREE.InstancedMesh(
+      new THREE.ConeGeometry(0.75, 1, 4).rotateY(Math.PI / 4),
+      terraRoofMat,
+      pitchedRoofEntries.length
+    );
+    pitchedRoofs.castShadow = true;
+    pitchedRoofEntries.forEach((r, idx) => {
+      dummy.position.set(r.bx, r.y, r.bz);
+      dummy.rotation.set(0, r.rotY, 0);
+      dummy.scale.set(r.w * 1.05, 4.0, r.d * 1.05);
+      dummy.updateMatrix();
+      pitchedRoofs.setMatrixAt(idx, dummy.matrix);
+    });
+    pitchedRoofs.instanceMatrix.needsUpdate = true;
+    scene.add(pitchedRoofs);
+
+    // Rooftop Water Tanks
+    const tanks = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.9, 0.9, 1.5, 10),
+      new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.6 }),
+      tankPositions.length
+    );
+    tankPositions.forEach((tp, idx) => {
+      dummy.position.set(tp.x, tp.y, tp.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      tanks.setMatrixAt(idx, dummy.matrix);
+    });
+    tanks.instanceMatrix.needsUpdate = true;
+    scene.add(tanks);
+
+    // -------------------------------------------------------------------------
+    // 9. ILLUSTRATED TREES (Leaf & Sun-Gold Accents), STREET LIGHTS & AUTO STANDS
+    // -------------------------------------------------------------------------
+    const treeCount = 460;
+    const trunks = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.3, 0.5, 3.8, 6),
+      new THREE.MeshStandardMaterial({ color: 0x7A5C43, roughness: 0.92 }),
+      treeCount
+    );
+    const canopyGeo = new THREE.IcosahedronGeometry(2.5, 1);
+    const canopyGreen = new THREE.InstancedMesh(
+      canopyGeo,
+      new THREE.MeshStandardMaterial({ color: 0x8EAD83, roughness: 0.88 }),
+      treeCount
+    );
+    const canopyGold = new THREE.InstancedMesh(
+      canopyGeo,
+      new THREE.MeshStandardMaterial({ color: 0x9FBE8F, roughness: 0.88 }),
+      treeCount
+    );
+    canopyGreen.castShadow = true;
+    canopyGold.castShadow = true;
+
+    for (let i = 0; i < treeCount; i++) {
+      let tx, ty, tz;
+      if (i < 220) {
+        const t = i / 220;
+        const pt = routeCurve.getPointAt(t);
+        const tan = routeCurve.getTangentAt(t).normalize();
+        const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+        const side = i % 2 === 0 ? 1 : -1;
+        const offset = HALF_ROAD + 3.4 + Math.random() * 3.5;
+        tx = pt.x + right.x * side * offset; ty = pt.y; tz = pt.z + right.z * side * offset;
+      } else if (i < 390) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * 300;
+        tx = taljaiCenter.x + Math.cos(ang) * rad;
+        tz = taljaiCenter.z + Math.sin(ang) * rad * 1.3;
+        const dxT = (tx - taljaiCenter.x) / 380;
+        const dzT = (tz - taljaiCenter.z) / 540;
+        const dT = dxT * dxT + dzT * dzT;
+        ty = dT < 1.3 ? Math.pow(1.3 - dT, 1.35) * 72 - 0.35 : 0;
+      } else {
+        const zooPt = gpsToWorld(18.4535, 73.8625, 0);
+        tx = zooPt.x + (Math.random() - 0.5) * 260;
+        tz = zooPt.z + (Math.random() - 0.5) * 220;
+        ty = 0;
+      }
+      const s = 0.85 + Math.random() * 0.8;
+      dummy.position.set(tx, ty + 1.9 * s, tz);
+      dummy.rotation.set(0, Math.random() * Math.PI, 0);
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(tx, ty + 4.3 * s, tz);
+      dummy.scale.set(1.25 * s, 0.85 * s, 1.25 * s);
+      dummy.updateMatrix();
+      canopyGreen.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(tx + 0.5 * s, ty + 5.5 * s, tz - 0.4 * s);
+      dummy.scale.set(0.95 * s, 0.8 * s, 0.95 * s);
+      dummy.updateMatrix();
+      canopyGold.setMatrixAt(i, dummy.matrix);
+    }
+    trunks.instanceMatrix.needsUpdate = true;
+    canopyGreen.instanceMatrix.needsUpdate = true;
+    canopyGold.instanceMatrix.needsUpdate = true;
+    scene.add(trunks, canopyGreen, canopyGold);
+
+    // Street Lights
+    const lightCount = 120;
+    const poles = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.12, 0.16, 7.6, 6),
+      new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.6 }),
+      lightCount
+    );
+    const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.85, 0.22, 0.4), lampBulbMat, lightCount);
+    for (let i = 0; i < lightCount; i++) {
+      const t = (i + 0.5) / lightCount;
+      const pt = routeCurve.getPointAt(t);
+      const tan = routeCurve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+      const side = i % 2 === 0 ? 1 : -1;
+      const px = pt.x + right.x * side * (HALF_ROAD + 1.4);
+      const pz = pt.z + right.z * side * (HALF_ROAD + 1.4);
+      dummy.position.set(px, pt.y + 3.8, pz);
+      dummy.rotation.set(0, Math.atan2(tan.x, tan.z), 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      poles.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(px - right.x * side * 0.55, pt.y + 7.6, pz - right.z * side * 0.55);
+      dummy.updateMatrix();
+      bulbs.setMatrixAt(i, dummy.matrix);
+    }
+    poles.instanceMatrix.needsUpdate = true;
+    bulbs.instanceMatrix.needsUpdate = true;
+    scene.add(poles, bulbs);
+
+    // -------------------------------------------------------------------------
+    // 10. INK-OUTLINED AUTO-RICKSHAWS, CARS & TEST-DRIVE PMPML BUS
+    // -------------------------------------------------------------------------
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.6 });
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xE7C96D, roughness: 0.5 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x3A4A5E, roughness: 0.2 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.85 });
+    const smallWheelGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.2, 10).rotateZ(Math.PI / 2);
+
+    function createAutoRickshaw() {
+      const g = new THREE.Group();
+      const base = addInk(new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.72, 2.3), darkMat));
+      base.position.y = 0.6;
+      const hood = addInk(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.78, 1.8), yellowMat));
+      hood.position.set(0, 1.34, -0.15);
+      const wind = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.52, 0.08), glassMat);
+      wind.position.set(0, 1.28, 0.78);
+      g.add(base, hood, wind);
+      [[0, 0.9], [-0.6, -0.75], [0.6, -0.75]].forEach(([wx, wz]) => {
+        const w = new THREE.Mesh(smallWheelGeo, wheelMat);
+        w.position.set(wx, 0.28, wz);
+        g.add(w);
+      });
+      return g;
+    }
+
+    // Parked Auto-Rickshaw Stand at Swargate Terminus!
+    const standOrigin = gpsToWorld(18.5015, 73.8573, 0);
+    for (let a = 0; a < 5; a++) {
+      const parked = createAutoRickshaw();
+      parked.position.set(standOrigin.x - 4 + a * 2.4, 0, standOrigin.z - 12);
+      scene.add(parked);
+    }
+
+    const trafficUnits = [];
+    const carPalette = [0xFFFDF7, 0xD98B70, 0xA9C8DA, 0xE7C96D, 0x8EAD83];
+    for (let i = 0; i < 20; i++) {
+      let g;
+      if (i % 2 === 0) {
+        g = createAutoRickshaw();
+      } else {
+        g = new THREE.Group();
+        const body = addInk(new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 0.68, 3.9),
+          new THREE.MeshStandardMaterial({ color: carPalette[i % carPalette.length], roughness: 0.55 })
+        ));
+        body.position.y = 0.6;
+        const cabin = addInk(new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.55, 2.0), glassMat));
+        cabin.position.set(0, 1.2, -0.15);
+        g.add(body, cabin);
+        [[-0.84, 1.2], [0.84, 1.2], [-0.84, -1.2], [0.84, -1.2]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(smallWheelGeo, wheelMat);
+          w.position.set(wx, 0.28, wz);
+          g.add(w);
+        });
+      }
+      scene.add(g);
+      trafficUnits.push({
+        mesh: g,
+        t: i / 20,
+        dir: i % 3 === 0 ? -1 : 1,
+        laneOffset: (i % 3 === 0 ? -7.4 : 7.4) + (Math.random() - 0.5) * 1.4,
+        speed: 0.008 + Math.random() * 0.006
+      });
+    }
+
+    // Test-Drive PMPML Bus (Cream & Terracotta-Red with Ink Lines)
+    const bus = new THREE.Group();
+    const busBody = addInk(new THREE.Mesh(
+      new THREE.BoxGeometry(2.5, 2.4, 8.8),
+      new THREE.MeshStandardMaterial({ color: 0xC95B48, roughness: 0.55 })
+    ));
+    busBody.position.y = 1.65;
+    busBody.castShadow = true;
+    const busStripe = new THREE.Mesh(
+      new THREE.BoxGeometry(2.54, 0.42, 8.84),
+      new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.5 })
+    );
+    busStripe.position.y = 1.15;
+    const busGlass = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.88, 8.0), glassMat);
+    busGlass.position.y = 2.18;
+    const busAcPod = addInk(new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 0.35, 3.6),
+      new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.6 })
+    ));
+    busAcPod.position.set(0, 3.02, -0.4);
+    bus.add(busBody, busStripe, busGlass, busAcPod);
+
+    const busWheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.36, 14).rotateZ(Math.PI / 2);
+    [[-1.2, 2.6], [1.2, 2.6], [-1.2, -2.5], [1.2, -2.5]].forEach(([wx, wz]) => {
+      const w = new THREE.Mesh(busWheelGeo, wheelMat);
+      w.position.set(wx, 0.48, wz);
+      bus.add(w);
+    });
+    scene.add(bus);
+
+    const vehicle = {
+      pos: roadWaypoints[0].clone().add(new THREE.Vector3(3.5, 0, 12)),
+      heading: 0, speed: 0, maxSpeed: 42, accel: 24, brake: 36, progressT: 0, checkpointsPassed: 0
+    };
+    bus.position.copy(vehicle.pos);
+
+    applyTimePreset('day');
+
+    // -------------------------------------------------------------------------
+    // 11. INPUT, MODES, LANDMARK INSPECTOR & MINIMAP
+    // -------------------------------------------------------------------------
+    let mode = 'orbit';
+    let tourT = 0;
+    const keys = { up: false, down: false, left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+      if (e.code === 'KeyR' && mode === 'drive') resetBusToStart();
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+    });
+
+    function bindTouch(id, keyName) {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[keyName] = true; });
+      el.addEventListener('pointerup', () => { keys[keyName] = false; });
+      el.addEventListener('pointercancel', () => { keys[keyName] = false; });
+      el.addEventListener('pointerleave', () => { keys[keyName] = false; });
+    }
+    bindTouch('t-gas', 'up'); bindTouch('t-brake', 'down');
+    bindTouch('t-left', 'left'); bindTouch('t-right', 'right');
+
+    const btnOrbit = document.getElementById('btn-orbit');
+    const btnTour = document.getElementById('btn-tour');
+    const btnDrive = document.getElementById('btn-drive');
+    const hintEl = document.getElementById('controls-hint');
+    const touchEl = document.getElementById('touch-controls');
+    const lmCard = document.getElementById('landmark-card');
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      btnOrbit.classList.toggle('active', mode === 'orbit');
+      btnTour.classList.toggle('active', mode === 'tour');
+      btnDrive.classList.toggle('active', mode === 'drive');
+      controls.enabled = mode === 'orbit';
+      touchEl.classList.toggle('visible', mode === 'drive');
+      if (mode !== 'orbit') lmCard.classList.remove('show');
+      hintEl.textContent = mode === 'orbit'
+        ? 'DRAG • ORBIT  /  SCROLL • ZOOM  /  RIGHT-DRAG • PAN'
+        : mode === 'tour'
+          ? 'FLYOVER TOUR  •  NH 60 SATARA ROAD'
+          : 'WASD / ARROWS • DRIVE  /  R • RESET';
+    }
+
+    btnOrbit.addEventListener('click', () => setMode('orbit'));
+    btnTour.addEventListener('click', () => { tourT = 0; setMode('tour'); });
+    btnDrive.addEventListener('click', () => setMode('drive'));
+    document.getElementById('btn-day').addEventListener('click', () => applyTimePreset('day'));
+    document.getElementById('btn-sunset').addEventListener('click', () => applyTimePreset('sunset'));
+    document.getElementById('btn-night').addEventListener('click', () => applyTimePreset('night'));
+
+    function resetBusToStart() {
+      vehicle.pos.copy(roadWaypoints[0]).add(new THREE.Vector3(3.5, 0, 12));
+      vehicle.heading = 0; vehicle.speed = 0; vehicle.progressT = 0; vehicle.checkpointsPassed = 0;
+      checkpointMeshes.forEach((c) => { c.reached = false; });
+      document.getElementById('hud-cp').textContent = `0 / ${checkpointMeshes.length}`;
+    }
+
+    document.getElementById('landmark-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-idx]');
+      if (!btn) return;
+      const lm = LANDMARKS[parseInt(btn.dataset.idx, 10)];
+      if (!lm) return;
+      const pt = routeCurve.getPointAt(lm.t);
+      setMode('orbit');
+      camera.position.set(pt.x + 80, pt.y + 56, pt.z - 85);
+      controls.target.set(pt.x, pt.y + 2, pt.z + 20);
+      controls.update();
+      document.getElementById('lm-title').textContent = lm.name;
+      document.getElementById('lm-desc').textContent = lm.desc;
+      document.getElementById('lm-coords').textContent = lm.gps;
+      lmCard.classList.add('show');
+    });
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    const miniCanvas = document.getElementById('minimap');
+    const mCtx = miniCanvas.getContext('2d');
+    const speedEl = document.getElementById('hud-speed');
+    const elevEl = document.getElementById('hud-elev');
+    const cpEl = document.getElementById('hud-cp');
+    const pctEl = document.getElementById('hud-progress-txt');
+    const miniPctEl = document.getElementById('minimap-pct');
+    const fillEl = document.getElementById('hud-progress-fill');
+
+    function worldToMini(wx, wz) {
+      return [73 + wx * 0.075, 14 + THREE.MathUtils.clamp(wz / 2800, 0, 1) * 192];
+    }
+
+    function drawMinimap(markerPos) {
+      mCtx.clearRect(0, 0, 146, 220);
+      const [tx, ty] = worldToMini(taljaiCenter.x, taljaiCenter.z);
+      mCtx.fillStyle = 'rgba(142, 173, 131, 0.35)';
+      mCtx.beginPath(); mCtx.ellipse(tx + 12, ty, 20, 34, 0, 0, Math.PI * 2); mCtx.fill();
+
+      const [lx, ly] = worldToMini(katrajLakePos.x, katrajLakePos.z);
+      mCtx.fillStyle = 'rgba(155, 195, 214, 0.55)';
+      mCtx.beginPath(); mCtx.ellipse(lx, ly, 11, 7, 0, 0, Math.PI * 2); mCtx.fill();
+
+      mCtx.strokeStyle = document.body.classList.contains('night') ? '#EDE8DC' : '#292929';
+      mCtx.lineWidth = 3.5;
+      mCtx.beginPath();
+      for (let i = 0; i <= SAMPLES; i += 4) {
+        const p = sampledPoints[i];
+        const [mx, my] = worldToMini(p.x, p.z);
+        if (i === 0) mCtx.moveTo(mx, my); else mCtx.lineTo(mx, my);
+      }
+      mCtx.stroke();
+
+      if (markerPos) {
+        const [mx, my] = worldToMini(markerPos.x, markerPos.z);
+        mCtx.fillStyle = '#D98B70';
+        mCtx.beginPath(); mCtx.arc(mx, my, 5, 0, Math.PI * 2); mCtx.fill();
+        mCtx.strokeStyle = '#FFFDF7'; mCtx.lineWidth = 1.5; mCtx.stroke();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. ANIMATION LOOP (Zero per-frame allocations)
+    // -------------------------------------------------------------------------
+    const clock = new THREE.Clock();
+    const scratchCamPos = new THREE.Vector3();
+    const scratchLookAt = new THREE.Vector3();
+    const scratchRight = new THREE.Vector3();
+    const scratchTrafficPt = new THREE.Vector3();
+    const scratchTrafficTan = new THREE.Vector3();
+
+    function findClosestSampleIndex(pos) {
+      let bestIdx = 0, bestDistSq = Infinity;
+      for (let i = 0; i <= SAMPLES; i++) {
+        const p = sampledPoints[i];
+        const dx = pos.x - p.x, dz = pos.z - p.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < bestDistSq) { bestDistSq = dSq; bestIdx = i; }
+      }
+      return bestIdx;
+    }
+
+    let lastHudSpeed = -1, lastHudPct = -1;
+
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      for (let i = 0; i < trafficUnits.length; i++) {
+        const u = trafficUnits[i];
+        u.t = (u.t + u.dir * u.speed * dt + 1) % 1;
+        routeCurve.getPointAt(u.t, scratchTrafficPt);
+        routeCurve.getTangentAt(u.t, scratchTrafficTan).normalize();
+        scratchRight.crossVectors(scratchTrafficTan, upVec).normalize();
+        u.mesh.position.copy(scratchTrafficPt).addScaledVector(scratchRight, u.laneOffset);
+        u.mesh.rotation.y = Math.atan2(scratchTrafficTan.x * u.dir, scratchTrafficTan.z * u.dir);
+      }
+
+      if (mode === 'tour') {
+        tourT = (tourT + dt * 0.028) % 1;
+        const pt = routeCurve.getPointAt(tourT);
+        const ahead = routeCurve.getPointAt(Math.min(1, tourT + 0.025));
+        scratchCamPos.set(pt.x + 18, pt.y + 18, pt.z - 26);
+        camera.position.lerp(scratchCamPos, 1 - Math.exp(-4 * dt));
+        camera.lookAt(ahead.x, ahead.y + 3, ahead.z);
+      } else if (mode === 'drive') {
+        if (keys.up) vehicle.speed += vehicle.accel * dt;
+        else if (keys.down) vehicle.speed -= vehicle.brake * dt;
+        else vehicle.speed *= Math.exp(-1.8 * dt);
+
+        vehicle.speed = THREE.MathUtils.clamp(vehicle.speed, -12, vehicle.maxSpeed);
+        const steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+        const speedFactor = THREE.MathUtils.clamp(Math.abs(vehicle.speed) / 10, 0.25, 1);
+        const dirSign = vehicle.speed >= -0.1 ? 1 : -1;
+        vehicle.heading += steerInput * 1.85 * speedFactor * dirSign * dt;
+
+        vehicle.pos.x += Math.sin(vehicle.heading) * vehicle.speed * dt;
+        vehicle.pos.z += Math.cos(vehicle.heading) * vehicle.speed * dt;
+
+        const idx = findClosestSampleIndex(vehicle.pos);
+        const roadPt = sampledPoints[idx];
+        vehicle.pos.y = roadPt.y;
+
+        const dx = vehicle.pos.x - roadPt.x, dz = vehicle.pos.z - roadPt.z;
+        const lateralDist = Math.hypot(dx, dz);
+        const maxLateral = HALF_ROAD - 1.3;
+        if (lateralDist > maxLateral && lateralDist > 0.001) {
+          const scale = maxLateral / lateralDist;
+          vehicle.pos.x = roadPt.x + dx * scale;
+          vehicle.pos.z = roadPt.z + dz * scale;
+          vehicle.speed *= 0.96;
+        }
+
+        bus.position.copy(vehicle.pos);
+        bus.rotation.y = vehicle.heading;
+
+        scratchCamPos.set(
+          vehicle.pos.x - Math.sin(vehicle.heading) * 16,
+          vehicle.pos.y + 6.5,
+          vehicle.pos.z - Math.cos(vehicle.heading) * 16
+        );
+        camera.position.lerp(scratchCamPos, 1 - Math.exp(-7 * dt));
+        scratchLookAt.set(
+          vehicle.pos.x + Math.sin(vehicle.heading) * 12,
+          vehicle.pos.y + 2.2,
+          vehicle.pos.z + Math.cos(vehicle.heading) * 12
+        );
+        camera.lookAt(scratchLookAt);
+
+        vehicle.progressT = idx / SAMPLES;
+        checkpointMeshes.forEach((cp, cIdx) => {
+          if (!cp.reached && vehicle.pos.distanceTo(cp.pt) < 18) {
+            cp.reached = true;
+            vehicle.checkpointsPassed = Math.max(vehicle.checkpointsPassed, cIdx + 1);
+            cpEl.textContent = `${vehicle.checkpointsPassed} / ${checkpointMeshes.length}`;
+            showToast(cp.name);
+          }
+        });
+      } else {
+        controls.update();
+      }
+
+      const focusPt = mode === 'drive' ? vehicle.pos : controls.target;
+      dirLight.target.position.set(focusPt.x, focusPt.y, focusPt.z);
+      dirLight.position.set(focusPt.x + 260, focusPt.y + 380, focusPt.z + 180);
+
+      const kmh = mode === 'drive' ? Math.round(Math.abs(vehicle.speed) * 3.6) : 0;
+      if (kmh !== lastHudSpeed) { lastHudSpeed = kmh; speedEl.textContent = kmh; }
+
+      const activeMarker = mode === 'drive'
+        ? vehicle.pos
+        : mode === 'tour'
+          ? routeCurve.getPointAt(tourT)
+          : getNearestRoadPoint(controls.target.x, controls.target.z).pt;
+      elevEl.textContent = Math.round(BASE_ELEV + activeMarker.y / ELEV_SCALE);
+
+      const pct = mode === 'drive'
+        ? Math.round(vehicle.progressT * 100)
+        : mode === 'tour'
+          ? Math.round(tourT * 100)
+          : Math.round(THREE.MathUtils.clamp(controls.target.z / 2800, 0, 1) * 100);
+
+      if (pct !== lastHudPct) {
+        lastHudPct = pct;
+        pctEl.textContent = `${pct}%`;
+        miniPctEl.textContent = `${pct}%`;
+        fillEl.style.width = `${pct}%`;
+      }
+
+      drawMinimap(mode === 'drive' ? vehicle.pos : (mode === 'tour' ? routeCurve.getPointAt(tourT) : controls.target));
+      renderer.render(scene, camera);
+    });
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+    window.addEventListener('resize', onResize);
+
+    window.addEventListener('beforeunload', () => {
+      renderer.setAnimationLoop(null);
+      window.removeEventListener('resize', onResize);
+      controls.dispose();
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => { if (m.map) m.map.dispose(); if (m.emissiveMap) m.emissiveMap.dispose(); m.dispose(); });
+        }
+      });
+      renderer.dispose();
+    });
+  </script>
+</body>
+</html>
