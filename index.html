@@ -1,10 +1,2481 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Open Race Pune — City Asset Lab</title>
-  <meta http-equiv="refresh" content="0; url=./assets.html" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Open Race Pune — Swargate to Katraj</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #F4F0E8;
+      --card: rgba(255, 253, 247, 0.90);
+      --ink: #292929;
+      --muted: rgba(41, 41, 41, 0.62);
+      --line: rgba(41, 41, 41, 0.14);
+      --terra: #D98B70;
+      --leaf: #8EAD83;
+      --sun: #E7C96D;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    body.night {
+      --paper: #172036;
+      --card: rgba(24, 33, 58, 0.88);
+      --ink: #EDE8DC;
+      --muted: rgba(237, 232, 220, 0.62);
+      --line: rgba(237, 232, 220, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      user-select: none;
+      transition: background 0.6s ease, color 0.6s ease;
+    }
+
+    #canvas-container { position: fixed; inset: 0; }
+
+    /* Subtle paper grain & soft vignette matching editorial diorama */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0.24;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .45 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    }
+    body.night::after { opacity: 0.12; mix-blend-mode: screen; }
+
+    .hud-top-left {
+      position: fixed;
+      top: 20px;
+      left: 22px;
+      z-index: 10;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 18px;
+      max-width: 330px;
+      box-shadow: 0 14px 32px -16px rgba(41, 41, 41, 0.22);
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--terra);
+      margin-bottom: 4px;
+    }
+
+    .hud-top-left h1 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 28px;
+      line-height: 1.02;
+      margin-bottom: 5px;
+    }
+
+    .hud-top-left p {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .controls-hint {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid var(--line);
+      letter-spacing: 0.04em;
+    }
+
+    .hud-top-right {
+      position: fixed;
+      top: 20px;
+      right: 22px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .toolbar-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .mode-bar {
+      display: flex;
+      gap: 3px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px;
+      box-shadow: 0 10px 24px -14px rgba(41, 41, 41, 0.2);
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { color: var(--ink); background: var(--line); }
+    .btn.active { background: var(--ink); color: var(--paper); }
+
+    .minimap-card {
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 14px 32px -16px rgba(41, 41, 41, 0.22);
+    }
+
+    .minimap-label {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #minimap {
+      width: 146px;
+      height: 220px;
+      border-radius: 8px;
+      background: rgba(41, 41, 41, 0.05);
+      border: 1px solid var(--line);
+    }
+    body.night #minimap { background: rgba(10, 15, 30, 0.6); }
+
+    .landmark-card {
+      position: fixed;
+      left: 22px;
+      top: 192px;
+      z-index: 10;
+      width: 295px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: none;
+      box-shadow: 0 14px 30px -14px rgba(41, 41, 41, 0.25);
+    }
+    .landmark-card.show { display: block; }
+    .landmark-card h3 { font-family: var(--serif); font-size: 20px; font-weight: 400; margin-bottom: 3px; }
+    .landmark-card p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .landmark-card .coords { margin-top: 6px; font-family: var(--mono); font-size: 10px; color: var(--terra); }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 20px;
+      left: 22px;
+      right: 22px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .landmark-bar, .drive-hud {
+      pointer-events: auto;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      box-shadow: 0 14px 32px -16px rgba(41, 41, 41, 0.24);
+    }
+
+    .drive-hud {
+      border-radius: 16px;
+      padding: 10px 16px;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .stat { display: flex; flex-direction: column; gap: 2px; }
+    .stat-label { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .stat-value { font-family: var(--mono); font-size: 18px; font-weight: 600; }
+
+    .progress-wrap { width: 150px; display: flex; flex-direction: column; gap: 5px; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--terra); }
+
+    .touch-controls {
+      position: fixed;
+      bottom: 84px;
+      left: 16px;
+      right: 16px;
+      z-index: 11;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    @media (pointer: coarse) {
+      body[data-game-state="race"] .touch-controls.visible { display: flex; }
+      .landmark-bar { display: none; }
+    }
+    .touch-group { display: flex; gap: 10px; pointer-events: auto; }
+    .touch-btn {
+      width: 56px; height: 56px; border-radius: 16px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      font-family: var(--mono); font-size: 16px; font-weight: 600; touch-action: none;
+    }
+    .touch-btn:active { background: var(--ink); color: var(--paper); }
+
+    .toast {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 15;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    body[data-game-state="race"] .toast { top:48%; max-width:min(90vw,400px); text-align:center; white-space:normal; }
+
+    button, input, select { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    .game-screen { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: rgba(23, 29, 36, .30); }
+    .game-screen[hidden] { display: none; }
+    #screen-race[hidden] { display: none; }
+    .game-screen:not([hidden]) { animation: screen-in .25s ease-out both; }
+    @keyframes screen-in { from { opacity:0; } to { opacity:1; } }
+    .screen-card { width: min(100%, 480px); max-height: min(90dvh, 760px); overflow: auto; padding: clamp(20px, 4vw, 34px); color: #292929; background: rgba(255,253,247,.97); border: 1px solid rgba(255,255,255,.65); border-radius: 24px; box-shadow: 0 28px 90px rgba(16,25,32,.34); }
+    .screen-kicker { font: 600 10px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: #b75d48; }
+    .screen-title { font: 400 clamp(34px, 7vw, 56px)/.98 var(--serif); letter-spacing: -.02em; margin: 10px 0; }
+    .screen-copy { max-width: 42ch; font-size: 13px; line-height: 1.55; color: #66665e; }
+    .screen-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+    .game-button { min-height: 48px; padding: 12px 16px; border: 1px solid rgba(41,41,41,.15); border-radius: 12px; background: #f2eee5; color: #292929; font: 600 11px var(--mono); cursor: pointer; transition: transform .15s, background .15s; }
+    .game-button:hover { transform: translateY(-1px); background: #e9e3d6; }
+    .game-button.primary { color: #fffdf7; background: #292929; border-color: #292929; }
+    .game-button.primary:hover { background: #47463f; }
+    .game-button.wide { width: 100%; grid-column: 1 / -1; }
+    .menu-layout { place-items: end start; padding: clamp(18px, 5vw, 72px); background: linear-gradient(90deg, rgba(20,28,35,.60), rgba(20,28,35,.12) 70%, transparent); }
+    .menu-panel { width: min(100%, 510px); color: #fffdf7; padding: clamp(22px, 4vw, 38px); border: 1px solid rgba(255,255,255,.28); border-radius: 24px; background: rgba(29,35,39,.76); backdrop-filter: blur(18px); box-shadow: 0 22px 70px rgba(0,0,0,.22); }
+    .menu-panel .screen-kicker { color: #efb596; }
+    .menu-panel .screen-copy { color: rgba(255,253,247,.78); }
+    .menu-panel .screen-title { font-size: clamp(46px, 8vw, 78px); }
+    .menu-meta { display: flex; gap: 14px; margin-top: 18px; color: rgba(255,253,247,.72); font: 10px var(--mono); }
+    .menu-bus-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin-top: 22px; }
+    .menu-bus-row label { font-size: 11px; color: rgba(255,253,247,.78); }
+    #bus-choice { width: min(230px, 56vw); min-height: 44px; padding: 10px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.12); color: #fffdf7; }
+    #bus-choice option { color: #292929; }
+    #screen-lobby { background: rgba(23,29,36,.48); }
+    .race-panel { width: min(100%, 420px); max-height:calc(100dvh - 36px); overflow:auto; padding: clamp(20px,4vw,32px); border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: 0 28px 90px rgba(16,25,32,.32); }
+    .race-panel h2 { font: 30px var(--serif); margin: 8px 0; }
+    .race-panel p, .race-panel li { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .race-panel input, .race-panel button { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 10px; padding: 11px; background: var(--paper); color: var(--ink); }
+    .race-panel button { cursor: pointer; min-height: 44px; }
+    #room-create, #room-start { color:#fffdf7; background:#292929; border-color:#292929; }
+    .room-actions { display: flex; gap: 8px; margin: 14px 0 8px; }
+    .room-actions button { flex: 1; }
+    .room-row { display: flex; gap: 8px; }
+    .room-row input { min-width: 0; flex: 1; }
+    #room-status { margin-top: 12px; padding: 10px; border-radius: 10px; background: rgba(41,41,41,.05); }
+    #room-players { padding-left: 22px; margin-top: 8px; max-height: 132px; overflow: auto; }
+    #room-start, #room-copy, #room-back { width: 100%; margin-top: 8px; }
+    #sound-toggle { width: 100%; margin-top: 8px; }
+    .screen-center { text-align: center; }
+    .loading-road { width: 100%; height: 88px; margin: 22px 0; border-radius: 14px; overflow: hidden; position: relative; background: #41433e; }
+    .loading-road::before { content:""; position:absolute; inset:0; opacity:.75; background: repeating-linear-gradient(90deg, transparent 0 34px, rgba(255,255,255,.7) 35px 39px, transparent 40px 74px); transform: translateX(-30px); animation: road-pass .8s linear infinite; }
+    .loading-road::after { content:"🚌"; position:absolute; font-size:42px; left:50%; top:50%; transform:translate(-50%,-52%); filter:drop-shadow(0 4px 2px rgba(0,0,0,.25)); }
+    @keyframes road-pass { to { background-position: 74px 0; } }
+    .loading-track { height: 8px; margin-top: 20px; border-radius: 999px; overflow: hidden; background: rgba(41,41,41,.12); }
+    .loading-fill { height: 100%; width: 0; background: #d98b70; border-radius: inherit; transition: width .35s; }
+    .boot-help { margin-top:16px; padding:12px; border-radius:12px; background:rgba(41,41,41,.06); color:#55554d; font:11px/1.6 var(--mono); text-align:left; }
+    .boot-help[hidden] { display:none; }
+    .boot-help a { display:inline-block; margin-top:6px; color:#a44e3b; font-weight:600; }
+    #countdown-number { font: 400 clamp(100px, 24vw, 190px)/.85 var(--serif); color: #fffdf7; text-shadow: 0 6px 32px rgba(0,0,0,.3); }
+    #countdown-label { margin-top: 16px; color: #fffdf7; font: 600 12px var(--mono); letter-spacing: .2em; text-transform: uppercase; text-align:center; }
+    #screen-countdown { background: rgba(24,31,35,.24); }
+    #screen-pause, #screen-results { background: rgba(18,24,30,.56); }
+    #screen-race { display: block; padding: 0; background: transparent; backdrop-filter: none; pointer-events: none; }
+    .race-actions { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display:flex; gap:8px; pointer-events:auto; }
+    .race-pill { min-width:46px; min-height:44px; padding: 10px 14px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink); font:600 11px var(--mono); cursor:pointer; box-shadow:0 8px 26px rgba(20,25,30,.15); }
+    .race-leaderboard { position:absolute; top:max(116px,calc(env(safe-area-inset-top) + 106px)); left:max(14px,env(safe-area-inset-left)); width:min(230px,calc(100vw - 28px)); padding:12px 14px; border:1px solid var(--line); border-radius:14px; color:var(--ink); background:var(--card); box-shadow:0 10px 28px rgba(20,25,30,.18); pointer-events:auto; }
+    .race-leaderboard[hidden] { display:none; }
+    .race-leaderboard strong { font:600 9px var(--mono); letter-spacing:.12em; color:var(--muted); }
+    .race-leaderboard ol { padding-left:20px; margin-top:6px; font:10px/1.6 var(--mono); }
+    .race-objective { position:absolute; top:max(68px,calc(env(safe-area-inset-top) + 58px)); left:max(14px,env(safe-area-inset-left)); max-width:min(230px,calc(100vw - 28px)); padding:10px 12px; border-radius:12px; color:var(--ink); background:var(--card); font:600 10px/1.45 var(--mono); box-shadow:0 8px 24px rgba(20,25,30,.14); }
+    .results-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:20px 0; }
+    .results-stat { padding:14px; border-radius:12px; background:rgba(41,41,41,.06); }
+    .results-stat small { display:block; color:#727168; font:10px var(--mono); text-transform:uppercase; }
+    .results-stat strong { display:block; margin-top:6px; font:600 22px var(--mono); }
+    .orientation-hint { display:none; }
+    body[data-game-state="boot"] .hud-top-left, body[data-game-state="boot"] .hud-top-right, body[data-game-state="boot"] .hud-bottom, body[data-game-state="boot"] .touch-controls,
+    body[data-game-state="menu"] .hud-top-left, body[data-game-state="menu"] .hud-top-right, body[data-game-state="menu"] .hud-bottom, body[data-game-state="menu"] .touch-controls,
+    body[data-game-state="lobby"] .hud-top-left, body[data-game-state="lobby"] .hud-top-right, body[data-game-state="lobby"] .hud-bottom, body[data-game-state="lobby"] .touch-controls,
+    body[data-game-state="loading"] .hud-top-left, body[data-game-state="loading"] .hud-top-right, body[data-game-state="loading"] .hud-bottom, body[data-game-state="loading"] .touch-controls,
+    body[data-game-state="countdown"] .hud-top-left, body[data-game-state="countdown"] .hud-top-right, body[data-game-state="countdown"] .hud-bottom,
+    body[data-game-state="paused"] .hud-top-left, body[data-game-state="paused"] .hud-top-right, body[data-game-state="paused"] .hud-bottom, body[data-game-state="paused"] .touch-controls,
+    body[data-game-state="results"] .hud-top-left, body[data-game-state="results"] .hud-top-right, body[data-game-state="results"] .hud-bottom, body[data-game-state="results"] .touch-controls { display:none; }
+    body[data-game-state="race"] .hud-top-left, body[data-game-state="race"] .hud-top-right .toolbar-row, body[data-game-state="race"] .landmark-bar { display:none; }
+    body[data-game-state="race"] .hud-top-right { top:max(14px, env(safe-area-inset-top)); right:max(14px, env(safe-area-inset-right)); }
+    body[data-game-state="race"] .minimap-card { padding:7px; border-radius:12px; }
+    body[data-game-state="race"] #minimap { width:112px; height:158px; }
+    body[data-game-state="race"] .hud-bottom { left:50%; right:auto; transform:translateX(-50%); bottom:max(14px, env(safe-area-inset-bottom)); }
+    body[data-game-state="race"] .drive-hud { width:max-content; max-width:calc(100vw - 24px); padding:10px 12px; gap:clamp(9px,2vw,18px); box-shadow:0 12px 30px rgba(20,25,30,.2); }
+    body[data-game-state="race"] .progress-wrap { width:clamp(74px,14vw,150px); }
+    body[data-game-state="race"] .touch-controls.visible { display:flex; }
+    @media (max-width: 900px) {
+      .menu-layout { padding:24px; }
+      .menu-panel { width:min(100%,460px); }
+      .hud-top-left { max-width:250px; }
+      .hud-bottom { left:14px; right:14px; }
+      .drive-hud { gap:12px; }
+    }
+    @media (max-width: 600px) {
+      .game-screen { padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); }
+      .menu-layout { place-items:end stretch; padding:12px; background:linear-gradient(0deg,rgba(20,28,35,.78),rgba(20,28,35,.05) 80%); }
+      .menu-panel { width:100%; padding:20px; border-radius:20px; }
+      .menu-panel { max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow:auto; }
+      .menu-panel .screen-title { font-size:clamp(44px,13vw,64px); }
+      .menu-panel .screen-copy { font-size:12px; }
+      .menu-bus-row { grid-template-columns:1fr; gap:6px; margin-top:14px; }
+      #bus-choice { width:100%; }
+      .screen-actions { margin-top:14px; }
+      .screen-actions .game-button { min-height:50px; }
+      .menu-meta { font-size:9px; }
+      .screen-card { border-radius:18px; padding:22px; max-height:calc(100dvh - 24px); }
+      .race-panel { width:100%; padding:20px; }
+      .hud-top-right { top:10px; right:10px; }
+      body[data-game-state="race"] #minimap { width:82px; height:116px; }
+      body[data-game-state="race"] .minimap-card { padding:5px; gap:3px; }
+      body[data-game-state="race"] .minimap-label { font-size:8px; }
+      body[data-game-state="race"] .hud-bottom { bottom:calc(84px + env(safe-area-inset-bottom)); }
+      body[data-game-state="race"] .drive-hud { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:auto auto; width:min(calc(100vw - 24px),460px); max-width:calc(100vw - 24px); gap:8px 10px; padding:9px 11px; }
+      body[data-game-state="race"] .stat-value { font-size:15px; }
+      body[data-game-state="race"] .stat-label { font-size:8px; }
+      body[data-game-state="race"] .progress-wrap { grid-column:1 / -1; width:100%; flex-direction:row; align-items:center; gap:8px; }
+      body[data-game-state="race"] .progress-wrap .minimap-label { width:auto; flex:1; }
+      body[data-game-state="race"] .progress-track { flex:2; }
+      .touch-controls { left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom)); }
+      .touch-group { gap:8px; }
+      .touch-btn { width:62px; height:62px; border-radius:18px; font-size:14px; background:rgba(255,253,247,.84); box-shadow:0 8px 24px rgba(20,25,30,.16); }
+      .race-actions { top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); }
+      .race-pill { min-height:42px; padding:9px 11px; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      .menu-layout { place-items:center start; padding:10px 18px; }
+      .menu-panel { max-width:440px; padding:16px 22px; }
+      .menu-panel .screen-title { font-size:42px; margin:4px 0; }
+      .menu-panel .screen-copy { font-size:11px; }
+      .menu-bus-row { grid-template-columns:1fr auto; margin-top:8px; }
+      .screen-actions { margin-top:8px; }
+      .menu-meta { margin-top:8px; }
+      .screen-card { max-height:calc(100dvh - 18px); padding:16px 20px; }
+      body[data-game-state="race"] #minimap { width:74px; height:96px; }
+      body[data-game-state="race"] .hud-bottom { bottom:calc(8px + env(safe-area-inset-bottom)); }
+      body[data-game-state="race"] .touch-controls { bottom:calc(8px + env(safe-area-inset-bottom)); }
+      body[data-game-state="race"] .drive-hud { transform:translateY(-68px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+    }
+  </style>
 </head>
-<body><p>Opening the <a href="./assets.html">Open Race Pune City Asset Lab</a>…</p></body>
+<body data-game-state="boot">
+  <div id="canvas-container"></div>
+  <div id="toast" class="toast">Checkpoint</div>
+
+  <section class="game-screen" id="screen-boot" data-screen="boot" aria-label="Loading game">
+    <div class="screen-card screen-center">
+      <div class="screen-kicker">Open Race Pune · Route 01</div>
+      <h1 class="screen-title">Getting the bus ready</h1>
+      <div class="loading-road" aria-hidden="true"></div>
+      <p id="boot-status" class="screen-copy">Waking up the city…</p>
+      <div class="loading-track"><div class="loading-fill" id="boot-progress"></div></div>
+      <div class="boot-help" id="boot-file-help" hidden>
+        This game needs its local web server. In the project folder, run <b>npm start</b>, then open:
+        <a href="http://127.0.0.1:4173/">http://127.0.0.1:4173/</a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('boot-status').textContent = 'This page was opened as a file, so its game modules cannot start.';
+      document.getElementById('boot-progress').parentElement.hidden = true;
+      document.getElementById('boot-file-help').hidden = false;
+      document.querySelector('#screen-boot .screen-title').textContent = 'Start the game server';
+    }
+  </script>
+
+  <section class="game-screen menu-layout" id="screen-menu" data-screen="menu" hidden aria-label="Main menu">
+    <div class="menu-panel">
+      <div class="screen-kicker">Open Race Pune · NH 60</div>
+      <h1 class="screen-title">The city<br>is your track.</h1>
+      <p class="screen-copy">Pick up passengers along Satara Road and race from Swargate to Katraj.</p>
+      <div class="menu-bus-row"><label for="bus-choice">Choose your PMPML bus</label>
+        <select id="bus-choice" aria-label="Choose your bus"><option value="standard">Green City / CNG bus</option><option value="ebus">EV White / Olectra e-Bus</option><option value="brt">Blue City / Midi bus</option></select>
+      </div>
+      <div class="screen-actions">
+        <button class="game-button primary" id="start-solo">Drive solo</button>
+        <button class="game-button" id="open-lobby">Race with friends</button>
+      </div>
+      <div class="menu-meta"><span>WASD / ARROWS TO DRIVE</span><span>STOP AT 6 STOPS</span></div>
+    </div>
+  </section>
+
+  <section class="game-screen" id="screen-lobby" data-screen="lobby" hidden aria-label="Multiplayer lobby">
+    <div class="race-panel">
+      <div class="screen-kicker">Multiplayer · Up to 8 drivers</div>
+      <h2>Race with friends</h2>
+      <p>Create a room and share the invite link. Friends need to open this game from the same server.</p>
+      <div class="room-actions"><button id="room-create">Create room</button></div>
+      <div class="room-row"><input id="room-code" maxlength="6" placeholder="Room code" aria-label="Room code"><button id="room-join">Join</button></div>
+      <div id="room-status" role="status">Create a room or enter a code to join.</div>
+      <ul id="room-players"></ul>
+      <button id="room-copy" hidden>Copy invite link</button>
+      <button id="room-start" hidden>Start race</button>
+      <button id="sound-toggle" aria-pressed="false">Sound: on</button>
+      <p id="passenger-note">Pick up passengers at six stops before the finish.</p>
+      <button id="room-back">Back to menu</button>
+    </div>
+  </section>
+
+  <section class="game-screen" id="screen-loading" data-screen="loading" hidden aria-label="Preparing race">
+    <div class="screen-card screen-center">
+      <div class="screen-kicker">Swargate → Katraj</div>
+      <h2 class="screen-title">Race starting</h2>
+      <div class="loading-road" aria-hidden="true"></div>
+      <p id="loading-bus" class="screen-copy">Selected bus · Standard city bus</p>
+      <p class="screen-copy" id="loading-hint">Tip: brake early before a stop, then roll away with your passengers.</p>
+      <div class="loading-track"><div class="loading-fill" style="width:100%"></div></div>
+    </div>
+  </section>
+
+  <section class="game-screen" id="screen-countdown" data-screen="countdown" hidden aria-live="assertive">
+    <div><div id="countdown-number">3</div><div id="countdown-label">Engines ready</div></div>
+  </section>
+
+  <section class="game-screen" id="screen-race" data-screen="race" hidden aria-label="Race controls">
+    <div class="race-actions"><button class="race-pill" id="pause-race" aria-label="Pause race">Ⅱ Pause</button><button class="race-pill" id="toggle-leaderboard" hidden>Positions</button><button class="race-pill" id="sound-toggle-race" aria-label="Mute sound">♫ Sound</button></div>
+    <div class="race-objective" id="race-objective">PASSENGER RUN · 0 / 6 STOPS</div>
+    <aside class="race-leaderboard" id="race-leaderboard" hidden><strong>RACE POSITIONS</strong><ol id="race-players"></ol></aside>
+  </section>
+
+  <section class="game-screen" id="screen-paused" data-screen="paused" hidden aria-label="Race paused">
+    <div class="screen-card">
+      <div class="screen-kicker">Race paused</div><h2 class="screen-title">Take a breather.</h2>
+      <p class="screen-copy">Your bus is stopped. The route is waiting.</p>
+      <div class="screen-actions"><button class="game-button primary" id="resume-race">Resume race</button><button class="game-button" id="pause-restart">Restart</button><button class="game-button wide" id="pause-exit">Return to menu</button></div>
+    </div>
+  </section>
+
+  <section class="game-screen" id="screen-results" data-screen="results" hidden aria-label="Race results">
+    <div class="screen-card">
+      <div class="screen-kicker">Katraj finish gate</div><h2 class="screen-title">Route complete.</h2>
+      <p class="screen-copy" id="result-message">You brought your passengers safely to Katraj.</p>
+      <div class="results-stats"><div class="results-stat"><small>Race time</small><strong id="result-time">0:00</strong></div><div class="results-stat"><small>Passengers</small><strong id="result-passengers">0</strong></div></div>
+      <div class="screen-actions"><button class="game-button primary" id="race-again">Race again</button><button class="game-button" id="results-menu">Main menu</button></div>
+    </div>
+  </section>
+
+  <div class="hud-top-left">
+    <div class="badge">NH 60 • Pune Miniature</div>
+    <h1>Swargate → Katraj</h1>
+    <p>
+      Swargate PMPML Bus Stand to Katraj via Satara Road, with named corridor bus stops.
+    </p>
+    <div class="controls-hint" id="controls-hint">
+      DRAG • ORBIT &nbsp;/&nbsp; SCROLL • ZOOM &nbsp;/&nbsp; RIGHT-DRAG • PAN
+    </div>
+  </div>
+
+  <div id="landmark-card" class="landmark-card">
+    <h3 id="lm-title">Swargate</h3>
+    <p id="lm-desc"></p>
+    <div id="lm-coords" class="coords"></div>
+  </div>
+
+  <div class="hud-top-right">
+    <div class="toolbar-row">
+      <div class="mode-bar">
+        <button class="btn active" id="btn-orbit">Orbit</button>
+        <button class="btn" id="btn-tour">Tour</button>
+        <button class="btn" id="btn-drive">Drive</button>
+      </div>
+      <div class="mode-bar">
+        <button class="btn active" id="btn-day">Day</button>
+        <button class="btn" id="btn-sunset">Warm</button>
+        <button class="btn" id="btn-night">Night</button>
+      </div>
+    </div>
+
+    <div class="minimap-card">
+      <div class="minimap-label">
+        <span>SWARGATE</span>
+        <span id="minimap-pct">0%</span>
+      </div>
+      <canvas id="minimap" width="146" height="220"></canvas>
+      <div class="minimap-label">
+        <span>KATRAJ</span>
+      <span>5.46 KM</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="touch-controls" id="touch-controls">
+    <div class="touch-group">
+      <button class="touch-btn" id="t-left">◀</button>
+      <button class="touch-btn" id="t-right">▶</button>
+    </div>
+    <div class="touch-group">
+      <button class="touch-btn" id="t-brake">BRK</button>
+      <button class="touch-btn" id="t-gas">GO</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="landmark-bar" id="landmark-bar">
+      <button class="btn" data-idx="0">Swargate</button>
+      <button class="btn" data-idx="1">Market Yard</button>
+      <button class="btn" data-idx="2">Padmavati &amp; Taljai</button>
+      <button class="btn" data-idx="3">KK Market</button>
+      <button class="btn" data-idx="4">Balajinagar</button>
+      <button class="btn" data-idx="5">Katraj Lake</button>
+    </div>
+
+    <div class="drive-hud">
+      <div class="stat">
+        <span class="stat-label">Speed</span>
+        <span class="stat-value"><span id="hud-speed">0</span> <small style="font-size:10px;color:var(--muted)">km/h</small></span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Stops</span>
+        <span class="stat-value" id="hud-cp">0 / 8</span>
+      </div>
+      <div class="stat"><span class="stat-label">Passengers</span><span class="stat-value" id="hud-passengers">0</span></div>
+      <div class="stat"><span class="stat-label">Race time</span><span class="stat-value" id="hud-time">0:00</span></div>
+      <div class="progress-wrap">
+        <div class="minimap-label">
+          <span>Route</span>
+          <span id="hud-progress-txt">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="hud-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/",
+        "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/+esm",
+        "meshoptimizer/simplifier": "https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import RAPIER from '@dimforge/rapier3d-compat';
+    import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+    import { createPMPMLBus } from './bus-models.js';
+
+    let activeGameScreen = 'boot';
+    let racePhase = 'boot';
+    const requestedRoomAtBoot = new URLSearchParams(location.search).has('room');
+    function setGameScreen(next) {
+      if (activeGameScreen === next) return;
+      activeGameScreen = next;
+      document.body.dataset.gameState = next;
+      document.querySelectorAll('[data-screen]').forEach((screen) => { screen.hidden = screen.dataset.screen !== next; });
+    }
+    function setBootProgress(value, message) {
+      const fill = document.getElementById('boot-progress');
+      const status = document.getElementById('boot-status');
+      if (fill) fill.style.width = `${value}%`;
+      if (status) status.textContent = message;
+    }
+    setBootProgress(18, 'Starting the route and physics…');
+    await Promise.all([RAPIER.init(), MeshoptSimplifier.ready]);
+    setBootProgress(46, 'Building Pune streets and bus stops…');
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    // -------------------------------------------------------------------------
+    // 1. REAL-WORLD GPS -> FLAT 3D LOCAL PROJECTION
+    // -------------------------------------------------------------------------
+    const ORIGIN_LAT = 18.501736;
+    const ORIGIN_LON = 73.856375;
+    const METERS_PER_DEG_LAT = 111132;
+    const METERS_PER_DEG_LON = 111320 * Math.cos((ORIGIN_LAT * Math.PI) / 180);
+    const MAP_SCALE = 0.50;
+
+    function gpsToWorld(lat, lon, y = 0) {
+      return new THREE.Vector3(
+        (lon - ORIGIN_LON) * METERS_PER_DEG_LON * MAP_SCALE,
+        y,
+        (ORIGIN_LAT - lat) * METERS_PER_DEG_LAT * MAP_SCALE
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. INK-ILLUSTRATED DIORAMA SCENE, CAMERA & LIGHTING
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 18000);
+    camera.position.set(1650, 4000, 2880);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new SMAAPass());
+    composer.addPass(new OutputPass());
+    composer.setSize(window.innerWidth, window.innerHeight);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.46;
+    controls.minDistance = 14;
+    controls.maxDistance = 8000;
+    controls.target.set(0, 3, 1250);
+
+    const hemiLight = new THREE.HemisphereLight(0xFFFDF7, 0xD6CBB8, 1.05);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xFFF6E0, 1.65);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 40;
+    dirLight.shadow.camera.far = 1400;
+    const shadowSpan = 420;
+    dirLight.shadow.camera.left = -shadowSpan;
+    dirLight.shadow.camera.right = shadowSpan;
+    dirLight.shadow.camera.top = shadowSpan;
+    dirLight.shadow.camera.bottom = -shadowSpan;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+    scene.add(dirLight.target);
+
+    // Ink outline helper (crisp dark lines on architectural meshes)
+    const inkLineMat = new THREE.LineBasicMaterial({ color: 0x292929, transparent: true, opacity: 0.72, linewidth: 1 });
+    function addInk(mesh, threshold = 20) {
+      const edges = new THREE.EdgesGeometry(mesh.geometry, threshold);
+      const line = new THREE.LineSegments(edges, inkLineMat);
+      mesh.add(line);
+      mesh.userData.hasInkOutline = true;
+      return mesh;
+    }
+
+    const lampBulbMat = new THREE.MeshStandardMaterial({
+      color: 0xFFF3B0, emissive: 0xF5B700, emissiveIntensity: 0.1, roughness: 0.3
+    });
+    const buildingMats = [];
+
+    const TIME_PRESETS = {
+      day: {
+        bg: 0xEFEBE2, fog: 0xEFEBE2, fogDensity: 0.000035,
+        hemiSky: 0xFFFDF7, hemiGround: 0xD6CBB8, hemiInt: 1.05,
+        dirColor: 0xFFF6E0, dirInt: 1.65, inkOpacity: 0.72,
+        lampEmissive: 0.1, winGlow: 0.0, nightBody: false
+      },
+      sunset: {
+        bg: 0xF2DEC6, fog: 0xF2DEC6, fogDensity: 0.00005,
+        hemiSky: 0xFFE8C8, hemiGround: 0xC4A78B, hemiInt: 0.92,
+        dirColor: 0xFFB076, dirInt: 1.85, inkOpacity: 0.74,
+        lampEmissive: 0.9, winGlow: 0.35, nightBody: false
+      },
+      night: {
+        bg: 0x172036, fog: 0x172036, fogDensity: 0.00008,
+        hemiSky: 0x334155, hemiGround: 0x111827, hemiInt: 0.65,
+        dirColor: 0xA5C4EE, dirInt: 0.75, inkOpacity: 0.45,
+        lampEmissive: 2.6, winGlow: 0.85, nightBody: true
+      }
+    };
+
+    function applyTimePreset(key) {
+      const p = TIME_PRESETS[key];
+      scene.background = new THREE.Color(p.bg);
+      scene.fog = new THREE.FogExp2(p.fog, p.fogDensity);
+      hemiLight.color.setHex(p.hemiSky);
+      hemiLight.groundColor.setHex(p.hemiGround);
+      hemiLight.intensity = p.hemiInt;
+      dirLight.color.setHex(p.dirColor);
+      dirLight.intensity = p.dirInt;
+      inkLineMat.opacity = p.inkOpacity;
+      lampBulbMat.emissiveIntensity = p.lampEmissive;
+      buildingMats.forEach((m) => { m.emissiveIntensity = p.winGlow; });
+      document.body.classList.toggle('night', p.nightBody);
+
+      document.getElementById('btn-day').classList.toggle('active', key === 'day');
+      document.getElementById('btn-sunset').classList.toggle('active', key === 'sunset');
+      document.getElementById('btn-night').classList.toggle('active', key === 'night');
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. ILLUSTRATED FACADE & ROAD TEXTURES (Warm Paper / Ink Palette)
+    // -------------------------------------------------------------------------
+    function createIllustratedFacade(wallHex, trimHex, isModern = false, isRoadFront = false) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = wallHex;
+      ctx.fillRect(0, 0, 256, 512);
+
+      // Subtle architectural floor lines
+      ctx.strokeStyle = 'rgba(41,41,41,0.18)';
+      ctx.lineWidth = 2;
+      for (let y = 48; y < 512; y += 52) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+      }
+
+      // Ground-floor Pune shopfronts & awnings
+      ctx.fillStyle = trimHex;
+      ctx.fillRect(0, 446, 256, 14);
+      ctx.strokeStyle = '#292929';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 446, 254, 14);
+      for (let sx = 14; sx < 242; sx += 58) {
+        ctx.fillStyle = '#4A4E5A';
+        ctx.fillRect(sx, 462, 44, 50);
+        ctx.strokeRect(sx, 462, 44, 50);
+      }
+
+      // Crisp ink-framed windows
+      for (let row = 0; row < 8; row++) {
+        const wy = 16 + row * 52;
+        for (let col = 0; col < 4; col++) {
+          const wx = 18 + col * 58;
+          ctx.fillStyle = isModern ? '#A9C8DA' : (Math.random() > 0.3 ? '#3A4352' : '#E7C96D');
+          ctx.fillRect(wx, wy, 36, 28);
+          ctx.strokeStyle = '#292929';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(wx, wy, 36, 28);
+          // Window mullion
+          ctx.beginPath(); ctx.moveTo(wx + 18, wy); ctx.lineTo(wx + 18, wy + 28); ctx.stroke();
+        }
+      }
+
+      if (isRoadFront) {
+        // Keep a clear entry on the street-facing facade; the box instance is
+        // rotated so its +Z face points toward the nearest route edge.
+        ctx.fillStyle = '#292929';
+        ctx.fillRect(101, 406, 54, 106);
+        ctx.fillStyle = '#A97A57';
+        ctx.fillRect(106, 411, 44, 101);
+        ctx.strokeStyle = '#292929';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(106, 411, 44, 101);
+        ctx.fillStyle = '#E7C96D';
+        ctx.beginPath(); ctx.arc(140, 466, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = trimHex;
+        ctx.fillRect(92, 397, 72, 9);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Swargate Bus Stand to Katraj-Sarpodyan Bus Depot GPS route points.
+    // Maha Metro lists this Swargate–Katraj Bus Depot corridor at about 5.464 km.
+    // -------------------------------------------------------------------------
+    const SATARA_ROUTE_GPS = [
+      [18.50009, 73.85839], [18.501248, 73.856123], [18.501153, 73.855425],
+      [18.501280, 73.854253], [18.501306, 73.854045], [18.500710, 73.854012],
+      [18.500438, 73.854019], [18.499839, 73.853933], [18.499386, 73.853956],
+      [18.497756, 73.854101], [18.497351, 73.854179], [18.497290, 73.854225],
+      [18.497094, 73.854641], [18.496989, 73.855436], [18.496767, 73.857273],
+      [18.496706, 73.857828], [18.496522, 73.858120], [18.495900, 73.858133],
+      [18.494978, 73.858101], [18.494059, 73.857995], [18.493260, 73.857876],
+      [18.492412, 73.857801], [18.491500, 73.857777], [18.490824, 73.857738],
+      [18.489957, 73.857661], [18.489115, 73.857549], [18.487905, 73.857544],
+      [18.486926, 73.857620], [18.485914, 73.857683], [18.484988, 73.857695],
+      [18.484152, 73.857623], [18.483332, 73.857486], [18.482555, 73.857366],
+      [18.481672, 73.857324], [18.481055, 73.857308], [18.479188, 73.857334],
+      [18.478538, 73.857320], [18.477521, 73.857267], [18.477087, 73.857101],
+      [18.476503, 73.856646], [18.475923, 73.856389], [18.474981, 73.856382],
+      [18.473562, 73.856465], [18.471218, 73.857028], [18.468867, 73.857647],
+      [18.466599, 73.857952], [18.463581, 73.858221], [18.462136, 73.858194],
+      [18.460274, 73.858113], [18.459307, 73.858086], [18.458608, 73.858129],
+      [18.456745, 73.858566], [18.455623, 73.858742], [18.455174, 73.858837],
+      [18.455254, 73.859242]
+    ];
+
+    const sourceRoadWaypoints = SATARA_ROUTE_GPS.map(([lat, lon]) =>
+      gpsToWorld(lat, lon, 0)
+    );
+
+    const ROAD_WIDTH = 22;
+    const HALF_ROAD = ROAD_WIDTH * 0.5;
+    // Relax the GPS polyline before fitting the spline. This rounds tight
+    // mapped corners enough to prevent the wide road ribbon from folding or
+    // forming pointed miter spikes. Endpoints stay anchored to their GPS fixes.
+    function smoothRoadWaypoints(points, passes = 4) {
+      let current = points.map((point) => point.clone());
+      for (let pass = 0; pass < passes; pass++) {
+        const next = current.map((point) => point.clone());
+        for (let i = 1; i < current.length - 1; i++) {
+          next[i].copy(current[i - 1]).addScaledVector(current[i], 2).add(current[i + 1]).multiplyScalar(0.25);
+        }
+        current = next;
+      }
+      return current;
+    }
+    const roadWaypoints = smoothRoadWaypoints(sourceRoadWaypoints);
+    const routeCurve = new THREE.CatmullRomCurve3(roadWaypoints, false, 'centripetal');
+    const SAMPLES = 600;
+    const upVec = new THREE.Vector3(0, 1, 0);
+
+    const sampledPoints = [];
+    for (let i = 0; i <= SAMPLES; i++) {
+      sampledPoints.push(routeCurve.getPointAt(i / SAMPLES));
+    }
+
+    const FIXED_DT = 1 / 60;
+    const physicsWorld = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    physicsWorld.timestep = FIXED_DT;
+    const groundCollider = RAPIER.ColliderDesc.cuboid(600, 0.2, 1800)
+      .setTranslation(0, -0.2, 1250);
+    physicsWorld.createCollider(groundCollider);
+
+    function addRoadBoundaryColliders() {
+      const chunkSamples = 5;
+      const halfThickness = 0.3;
+      for (let i = 0; i < SAMPLES; i += chunkSamples) {
+        const start = routeCurve.getPointAt(i / SAMPLES);
+        const end = routeCurve.getPointAt(Math.min(1, (i + chunkSamples) / SAMPLES));
+        const dx = end.x - start.x;
+        const dz = end.z - start.z;
+        const length = Math.hypot(dx, dz);
+        const yaw = Math.atan2(dx, dz);
+        const rightX = -Math.cos(yaw);
+        const rightZ = Math.sin(yaw);
+        const midpointX = (start.x + end.x) * 0.5;
+        const midpointZ = (start.z + end.z) * 0.5;
+        const rotation = { x: 0, y: Math.sin(yaw * 0.5), z: 0, w: Math.cos(yaw * 0.5) };
+
+        for (const side of [-1, 1]) {
+          const body = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed()
+            .setTranslation(
+              midpointX + rightX * side * (HALF_ROAD + halfThickness),
+              0.65,
+              midpointZ + rightZ * side * (HALF_ROAD + halfThickness)
+            )
+            .setRotation(rotation));
+          physicsWorld.createCollider(
+            RAPIER.ColliderDesc.cuboid(halfThickness, 0.65, length * 0.5 + 0.35)
+              .setFriction(0.85)
+              .setRestitution(0.05),
+            body
+          );
+        }
+      }
+    }
+    addRoadBoundaryColliders();
+
+    function getNearestRoadPoint(wx, wz) {
+      let best = sampledPoints[0];
+      let bestDistSq = Infinity;
+      let bestIndex = 0;
+      for (let i = 0; i <= SAMPLES; i += 2) {
+        const p = sampledPoints[i];
+        const dx = wx - p.x, dz = wz - p.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < bestDistSq) { bestDistSq = dSq; best = p; bestIndex = i; }
+      }
+      return { pt: best, dist: Math.sqrt(bestDistSq), t: bestIndex / SAMPLES };
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. PUNE ISLAND TERRAIN & KATRAJ LAKE
+    // -------------------------------------------------------------------------
+    // Katraj Lake sits east of the Satara Road corridor (about 18.4536, 73.8616).
+    // Keep the lake at its real location instead of pulling it onto the road.
+    const katrajLakePos = gpsToWorld(18.4536, 73.86162, 0);
+
+    const colPaper = new THREE.Color(0xEDE6D8);
+    function sampleTerrainHeight(x, z, routeDistance) {
+      const broadRelief = (Math.sin(x * 0.0011 + Math.sin(z * 0.00075)) * Math.cos(z * 0.0013)
+        + 0.45 * Math.sin((x - z) * 0.00065)) * 4.2;
+      return broadRelief * THREE.MathUtils.smoothstep(routeDistance, 24, 150);
+    }
+    // Keep the land only inside the route district boundary: a smooth buffer
+    // around the corridor with a rounded bulb at either endpoint.
+    const ISLAND_CENTER_Z = 1250;
+    function keepPointInsideRouteIsland(x, z, margin = 18) {
+      const nearest = getNearestRoadPoint(x, z);
+      const maxDistance = Math.max(0, routeIslandWidth(nearest.t) - margin);
+      if (nearest.dist <= maxDistance || nearest.dist < 0.001) return { x, z, nearest };
+      const scale = maxDistance / nearest.dist;
+      return {
+        x: nearest.pt.x + (x - nearest.pt.x) * scale,
+        z: nearest.pt.z + (z - nearest.pt.z) * scale,
+        nearest
+      };
+    }
+    const routeSlices = 300, islandCapSlices = 22, islandCrossSegments = 32;
+    const routeIslandWidth = (t) => 440 + 80 * Math.pow(Math.cos((THREE.MathUtils.clamp(t, 0, 1) - 0.5) * Math.PI), 2);
+    const terrainStep = 10;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    sampledPoints.forEach((point) => {
+      minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x);
+      minZ = Math.min(minZ, point.z); maxZ = Math.max(maxZ, point.z);
+    });
+    const terrainMargin = 610;
+    const terrainMinX = Math.floor((minX - terrainMargin) / terrainStep) * terrainStep;
+    const terrainMaxX = Math.ceil((maxX + terrainMargin) / terrainStep) * terrainStep;
+    const terrainMinZ = Math.floor((minZ - terrainMargin) / terrainStep) * terrainStep;
+    const terrainMaxZ = Math.ceil((maxZ + terrainMargin) / terrainStep) * terrainStep;
+    const terrainCols = Math.ceil((terrainMaxX - terrainMinX) / terrainStep);
+    const terrainRows = Math.ceil((terrainMaxZ - terrainMinZ) / terrainStep);
+    const terrainPositions = [], terrainColors = [], terrainIndices = [];
+    for (let row = 0; row <= terrainRows; row++) {
+      const z = terrainMinZ + (terrainMaxZ - terrainMinZ) * row / terrainRows;
+      for (let col = 0; col <= terrainCols; col++) {
+        const x = terrainMinX + (terrainMaxX - terrainMinX) * col / terrainCols;
+        const nearest = getNearestRoadPoint(x, z);
+        const inside = routeIslandWidth(nearest.t) - nearest.dist;
+        const y = inside >= 0 ? 0 : -24;
+        terrainPositions.push(x, y, z);
+        terrainColors.push(colPaper.r, colPaper.g, colPaper.b);
+        if (row < terrainRows && col < terrainCols) {
+          const a = row * (terrainCols + 1) + col;
+          const b = a + 1;
+          const c = a + terrainCols + 1;
+          const d = c + 1;
+          terrainIndices.push(a, c, b, c, d, b);
+        }
+      }
+    }
+
+    const groundGeo = new THREE.BufferGeometry();
+    groundGeo.setAttribute('position', new THREE.Float32BufferAttribute(terrainPositions, 3));
+    groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(terrainColors, 3));
+    groundGeo.setIndex(terrainIndices);
+    groundGeo.computeVertexNormals();
+    const groundIndicesBeforeOptimization = groundGeo.index.count;
+    const groundTargetIndexCount = Math.floor((groundIndicesBeforeOptimization * 0.9) / 3) * 3;
+    const [optimizedGroundIndices, groundSimplificationError] = MeshoptSimplifier.simplify(
+      Uint32Array.from(groundGeo.index.array),
+      groundGeo.attributes.position.array,
+      3,
+      groundTargetIndexCount,
+      0.005,
+      ['LockBorder']
+    );
+    // Keep the regular shoreline grid intact. Meshoptimizer's candidate is
+    // measured for the budget, but its long triangles can expose sea through
+    // this narrow coastal terrain, so it is not used for this surface.
+    const groundOptimizationStats = {
+      before: groundIndicesBeforeOptimization / 3,
+      after: optimizedGroundIndices.length / 3,
+      error: groundSimplificationError,
+      applied: false
+    };
+
+    const ground = new THREE.Mesh(
+      groundGeo,
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.96,
+        metalness: 0.0,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 2,
+        polygonOffsetUnits: 2
+      })
+    );
+    ground.receiveShadow = true;
+    ground.userData.hasInkOutline = true;
+    scene.add(ground);
+
+    const sea = new THREE.Mesh(
+      new THREE.PlaneGeometry(12000, 12000),
+      new THREE.MeshStandardMaterial({ color: 0x83b2c6, roughness: 0.34, metalness: 0.08 })
+    );
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.set(0, -15, ISLAND_CENTER_Z);
+    sea.receiveShadow = true;
+    scene.add(sea);
+
+    // Katraj Lake (Soft Sky-Blue Illustrated Water + Cream Stone Rim)
+    const lakeShape = new THREE.Shape();
+    lakeShape.moveTo(-98, -55);
+    lakeShape.quadraticCurveTo(0, -88, 114, -42);
+    lakeShape.quadraticCurveTo(132, 35, 68, 72);
+    lakeShape.quadraticCurveTo(-40, 88, -108, 38);
+    lakeShape.quadraticCurveTo(-132, -15, -98, -55);
+    const katrajLake = addInk(new THREE.Mesh(
+      new THREE.ShapeGeometry(lakeShape).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x9BC3D6, roughness: 0.28, metalness: 0.1 })
+    ), 25);
+    katrajLake.position.copy(katrajLakePos);
+    scene.add(katrajLake);
+
+    // -------------------------------------------------------------------------
+    // 6. LEVEL SATARA ROAD DRIVE SURFACE
+    // -------------------------------------------------------------------------
+    function buildRibbonGeometry(curve, width, segments, yOffset = 0) {
+      const positions = [], uvs = [], indices = [];
+      const right = new THREE.Vector3();
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const pt = curve.getPointAt(t);
+        const tan = curve.getTangentAt(t).normalize();
+        right.crossVectors(tan, upVec).normalize();
+        const l = pt.clone().addScaledVector(right, -width * 0.5);
+        const r = pt.clone().addScaledVector(right, width * 0.5);
+        positions.push(l.x, l.y + yOffset, l.z, r.x, r.y + yOffset, r.z);
+        uvs.push(0, t * 115, 1, t * 115);
+        if (i < segments) {
+          const base = i * 2;
+          indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Dark asphalt with three marked lanes in each direction.
+    const roadCanvas = document.createElement('canvas');
+    roadCanvas.width = 512; roadCanvas.height = 512;
+    const rCtx = roadCanvas.getContext('2d');
+    rCtx.fillStyle = '#292B30';
+    rCtx.fillRect(0, 0, 512, 512);
+    // Ink edge curbs
+    rCtx.fillStyle = '#292929';
+    rCtx.fillRect(0, 0, 12, 512);
+    rCtx.fillRect(500, 0, 12, 512);
+    // Five lane dividers create three lanes per direction; the center divider
+    // is solid to keep opposing traffic separated.
+    rCtx.fillStyle = '#FFFDF7';
+    for (const x of [84, 170, 340, 426]) {
+      for (let y = 0; y < 512; y += 64) rCtx.fillRect(x, y, 5, 34);
+    }
+    rCtx.fillRect(252, 0, 3, 512);
+    rCtx.fillRect(258, 0, 3, 512);
+
+    const roadTex = new THREE.CanvasTexture(roadCanvas);
+    roadTex.wrapS = THREE.RepeatWrapping;
+    roadTex.wrapT = THREE.RepeatWrapping;
+    roadTex.colorSpace = THREE.SRGBColorSpace;
+    roadTex.anisotropy = 8;
+
+    const roadMesh = new THREE.Mesh(
+      buildRibbonGeometry(routeCurve, ROAD_WIDTH, SAMPLES, 0.24),
+      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92, side: THREE.DoubleSide })
+    );
+    roadMesh.receiveShadow = true;
+    scene.add(roadMesh);
+
+    // Cream Sidewalks
+    const sidewalkMesh = new THREE.Mesh(
+      buildRibbonGeometry(routeCurve, ROAD_WIDTH + 8, SAMPLES, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0xDFD8CA, roughness: 0.95, side: THREE.DoubleSide })
+    );
+    sidewalkMesh.receiveShadow = true;
+    scene.add(sidewalkMesh);
+
+    // -------------------------------------------------------------------------
+    // 7. ROUNDABOUT GARDENS, PARKS, SHANKAR MAHARAJ MATH & LANDMARKS
+    // -------------------------------------------------------------------------
+    const LANDMARKS = [
+      { name: 'Swargate Bus Stand', t: 0.01, gps: '18.5001° N, 73.8584° E', desc: 'Start at the Swargate PMPML / MSRTC bus stand on Satara Road.' },
+      { name: 'Market Yard (Gultekdi)', t: 0.30, gps: '18.4881° N, 73.8576° E', desc: 'Market Yard station and the Gultekdi wholesale market area.' },
+      { name: 'Padmavati', t: 0.48, gps: '18.4795° N, 73.8540° E', desc: 'Padmavati Park and Shankar Maharaj Math along the corridor.' },
+      { name: 'KK Market Chowk', t: 0.62, gps: '18.4732° N, 73.8530° E', desc: 'Busy Dhankawadi–Bibwewadi commercial square & Rainbow BRTS station.' },
+      { name: 'Balajinagar', t: 0.80, gps: '18.4615° N, 73.8515° E', desc: 'Student & residential quarter leading toward Katraj.' },
+      { name: 'Katraj-Sarpodyan Bus Depot', t: 0.985, gps: '18.4553° N, 73.8592° E', desc: 'Finish at the Katraj-Sarpodyan PMPML bus depot.' }
+    ];
+
+    // Circular Park / Fountain Gardens (like Coimbatore screenshot!)
+    function addCircularGarden(lat, lon, radius, hasFountain = true) {
+      const tmp = gpsToWorld(lat, lon, 0);
+      const { pt: nearRoad } = getNearestRoadPoint(tmp.x, tmp.z);
+      const pos = new THREE.Vector3(tmp.x, nearRoad.y + 0.08, tmp.z);
+      const grp = new THREE.Group();
+      grp.position.copy(pos);
+
+      const grass = addInk(new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, 0.25, 28),
+        new THREE.MeshStandardMaterial({ color: 0xA8C094, roughness: 0.9 })
+      ));
+      grass.receiveShadow = true;
+      grp.add(grass);
+
+      const ringPath = new THREE.Mesh(
+        new THREE.RingGeometry(radius * 0.55, radius * 0.72, 28).rotateX(-Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0xE5CFC1, roughness: 0.9 })
+      );
+      ringPath.position.y = 0.14;
+      grp.add(ringPath);
+
+      if (hasFountain) {
+        const basin = addInk(new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 0.25, radius * 0.28, 0.9, 18),
+          new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.7 })
+        ));
+        basin.position.y = 0.45;
+        const water = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 0.21, radius * 0.21, 0.95, 18),
+          new THREE.MeshStandardMaterial({ color: 0x9BC3D6, roughness: 0.2 })
+        );
+        water.position.y = 0.46;
+        grp.add(basin, water);
+      }
+      scene.add(grp);
+    }
+
+    addCircularGarden(18.5024, 73.8544, 18, true);  // Swargate Chowk Garden Fountain
+    addCircularGarden(18.4795, 73.8524, 24, false); // Padmavati / Sahakarnagar Park
+    addCircularGarden(18.4564, 73.8626, 19, true);  // Katraj Chowk Garden
+
+    // Swargate PMPML Bus Terminus Canopy (Terracotta Roof + Cream Columns)
+    const swargateBase = gpsToWorld(18.5012, 73.8580, 0);
+    const depotRoof = addInk(new THREE.Mesh(
+      new THREE.BoxGeometry(34, 1.0, 56),
+      new THREE.MeshStandardMaterial({ color: 0xD98B70, roughness: 0.7 })
+    ));
+    depotRoof.position.set(swargateBase.x, swargateBase.y + 7.2, swargateBase.z);
+    depotRoof.castShadow = true;
+    scene.add(depotRoof);
+    const colMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.7 });
+    [[-12, -20], [12, -20], [-12, 20], [12, 20]].forEach(([ox, oz]) => {
+      const col = addInk(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 7.2, 8), colMat));
+      col.position.set(swargateBase.x + ox, swargateBase.y + 3.6, swargateBase.z + oz);
+      col.castShadow = true;
+      scene.add(col);
+    });
+
+    // Market Yard Wholesale Halls (Cream walls + Terracotta pitched roofs + Ink lines)
+    const hallWallMat = new THREE.MeshStandardMaterial({ color: 0xFAF4E6, roughness: 0.85 });
+    const terraRoofMat = new THREE.MeshStandardMaterial({ color: 0xD98B70, roughness: 0.78 });
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        const tmpW = gpsToWorld(18.4882 - r * 0.0014, 73.8605 + c * 0.0018, 0);
+        const { pt: nearR } = getNearestRoadPoint(tmpW.x, tmpW.z);
+        const wPos = new THREE.Vector3(tmpW.x, nearR.y, tmpW.z);
+        const hall = addInk(new THREE.Mesh(new THREE.BoxGeometry(42, 7.2, 24), hallWallMat));
+        hall.position.set(wPos.x, wPos.y + 3.6, wPos.z);
+        hall.castShadow = true; hall.receiveShadow = true;
+        const roof = addInk(new THREE.Mesh(new THREE.ConeGeometry(25, 5.5, 4).rotateY(Math.PI / 4), terraRoofMat));
+        roof.position.set(wPos.x, wPos.y + 9.9, wPos.z);
+        roof.scale.set(1.2, 1, 0.75);
+        roof.castShadow = true;
+        scene.add(hall, roof);
+      }
+    }
+
+    // Shankar Maharaj Math Temple near Padmavati
+    const mathPos = gpsToWorld(18.4795, 73.8554, 2.2);
+    const tBase = addInk(new THREE.Mesh(
+      new THREE.BoxGeometry(16, 6.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.8 })
+    ));
+    tBase.position.set(mathPos.x, mathPos.y + 3.1, mathPos.z);
+    tBase.castShadow = true;
+    const tShikhara = addInk(new THREE.Mesh(
+      new THREE.ConeGeometry(6.4, 11.5, 8),
+      new THREE.MeshStandardMaterial({ color: 0xE29578, roughness: 0.65 })
+    ));
+    tShikhara.position.set(mathPos.x, mathPos.y + 11.9, mathPos.z);
+    tShikhara.castShadow = true;
+    scene.add(tBase, tShikhara);
+
+    // Named PMPML corridor stops in north-to-south order from the route listing.
+    // Stop signs follow the road spline; t positions are visual placements, not survey GPS.
+    const brtsBaseMat = new THREE.MeshStandardMaterial({ color: 0x4A463F, roughness: 0.7 });
+    const brtsGlassMat = new THREE.MeshStandardMaterial({ color: 0xA9C8DA, transparent: true, opacity: 0.55, roughness: 0.2 });
+    const busStops = [
+      { t: 0.02, name: 'Swargate' },
+      { t: 0.07, name: 'Laxmi Narayan Theatre' },
+      { t: 0.14, name: 'S.T. Colony (Panchami Hotel)' },
+      { t: 0.23, name: 'Bhapkar Petrol Pump' },
+      { t: 0.31, name: 'Aranyeshwar Corner' },
+      { t: 0.41, name: 'Natu Baug' },
+      { t: 0.48, name: 'Padmavati' },
+      { t: 0.62, name: 'Ahilyadevi Holkar Chowk (K.K. Market)' },
+      { t: 0.72, name: 'Balajinagar' },
+      { t: 0.80, name: 'Bharati Vidyapeeth BRT' },
+      { t: 0.87, name: 'Katraj Dairy–Sarpoudyan' },
+      { t: 0.93, name: 'Rajaram Gas Agency' },
+      { t: 0.965, name: 'Bharati Vidyapeeth School' },
+      { t: 0.985, name: 'Bharati Vidyapeeth' }
+    ];
+    const passengerStops = busStops.slice(1, 13).map((stop, index) => ({ ...stop, index, collected: false, mesh: null }));
+    busStops.forEach(({ t, name }) => {
+      const pt = routeCurve.getPointAt(t);
+      const tan = routeCurve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+      [-1, 1].forEach((side) => {
+      const shelter = new THREE.Group();
+      const platform = addInk(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 14), brtsBaseMat));
+      platform.position.y = 0.25;
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.4, 13.0), brtsGlassMat);
+      glass.position.y = 1.65;
+      const roof = addInk(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, 14.8), terraRoofMat));
+      roof.position.y = 3.1;
+      roof.castShadow = true;
+      const signCanvas = document.createElement('canvas');
+      signCanvas.width = 640; signCanvas.height = 120;
+      const signCtx = signCanvas.getContext('2d');
+      signCtx.fillStyle = '#FFFDF7'; signCtx.fillRect(0, 0, 640, 120);
+      signCtx.fillStyle = '#292929'; signCtx.font = '600 34px Inter, sans-serif';
+      signCtx.textAlign = 'center'; signCtx.textBaseline = 'middle';
+      signCtx.fillText(name, 320, 60, 610);
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(13, 2.5),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(signCanvas), side: THREE.DoubleSide })
+      );
+      sign.position.set(0, 4.55, 7.3);
+      shelter.add(platform, glass, roof, sign);
+      shelter.position.set(pt.x + right.x * side * (HALF_ROAD + 2.2), pt.y, pt.z + right.z * side * (HALF_ROAD + 2.2));
+      shelter.rotation.y = Math.atan2(tan.x * side, tan.z * side);
+      scene.add(shelter);
+      });
+    });
+
+    // Small waiting passenger groups at route stops. Their markers disappear on pickup.
+    const passengerMat = new THREE.MeshStandardMaterial({ color: 0x5E7E54, roughness: 0.8 });
+    const passengerAccent = new THREE.MeshStandardMaterial({ color: 0xE7C96D, roughness: 0.75 });
+    passengerStops.forEach((stop, index) => {
+      const pt = routeCurve.getPointAt(stop.t);
+      const tan = routeCurve.getTangentAt(stop.t).normalize();
+      const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+      const group = new THREE.Group();
+      const count = 2 + (index % 3);
+      for (let person = 0; person < count; person++) {
+        const x = ((person % 2) - 0.5) * 1.15;
+        const z = Math.floor(person / 2) * 0.75;
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.72, 3, 6), person % 2 ? passengerMat : passengerAccent);
+        body.position.set(x, 0.65, z);
+        body.castShadow = true;
+        group.add(body);
+      }
+      group.position.copy(pt).addScaledVector(right, HALF_ROAD - 2.5);
+      group.rotation.y = Math.atan2(tan.x, tan.z);
+      group.userData.count = count;
+      scene.add(group);
+      stop.mesh = group;
+    });
+
+    // Checkpoints
+    const checkpointSpecs = [
+      { t: 0.01, name: 'Swargate Start Gate', color: 0x8EAD83, gantry: true },
+      { t: 0.16, name: 'ST Colony / Panchami', color: 0xA9C8DA },
+      { t: 0.30, name: 'Market Yard Junction', color: 0xE7C96D },
+      { t: 0.48, name: 'Padmavati / Taljai View', color: 0xA9C8DA },
+      { t: 0.62, name: 'KK Market Chowk', color: 0xE7C96D },
+      { t: 0.80, name: 'Balajinagar', color: 0xA9C8DA },
+      { t: 0.91, name: 'Katraj Dairy / Sarpodyan', color: 0xE7C96D },
+      { t: 0.985, name: 'Katraj Finish Gate', color: 0xD98B70, gantry: true }
+    ];
+
+    function createBannerTexture(title, bgHex) {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 140;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 640, 140);
+      ctx.strokeStyle = '#292929';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 628, 128);
+      ctx.fillStyle = '#FFFDF7';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(title, 320, 72);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const checkpointMeshes = [];
+    const gatePillarMat = new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.7 });
+    checkpointSpecs.forEach((cp) => {
+      const pt = routeCurve.getPointAt(cp.t);
+      const tan = routeCurve.getTangentAt(cp.t).normalize();
+      const group = new THREE.Group();
+      group.position.copy(pt);
+      group.rotation.y = Math.atan2(tan.x, tan.z);
+
+      if (cp.gantry) {
+        const pGeo = new THREE.BoxGeometry(1.0, 9.0, 1.0);
+        const lP = new THREE.Mesh(pGeo, gatePillarMat);
+        lP.position.set(-HALF_ROAD - 0.9, 4.5, 0);
+        const rP = new THREE.Mesh(pGeo, gatePillarMat);
+        rP.position.set(HALF_ROAD + 0.9, 4.5, 0);
+        const banner = addInk(new THREE.Mesh(
+          new THREE.BoxGeometry(ROAD_WIDTH + 3.0, 2.5, 0.7),
+          new THREE.MeshStandardMaterial({
+            map: createBannerTexture(cp.name.toUpperCase(), cp.color === 0x8EAD83 ? '#5E7E54' : '#C96A50'),
+            roughness: 0.6
+          })
+        ));
+        banner.position.set(0, 8.0, 0);
+        banner.castShadow = true;
+        group.add(lP, rP, banner);
+      } else {
+        const bMat = new THREE.MeshStandardMaterial({ color: cp.color, roughness: 0.45 });
+        const bGeo = new THREE.CylinderGeometry(0.4, 0.55, 5.0, 10);
+        const lB = addInk(new THREE.Mesh(bGeo, bMat));
+        lB.position.set(-HALF_ROAD - 1.2, 2.5, 0);
+        const rB = addInk(new THREE.Mesh(bGeo, bMat));
+        rB.position.set(HALF_ROAD + 1.2, 2.5, 0);
+        group.add(lB, rB);
+      }
+      scene.add(group);
+      checkpointMeshes.push({ ...cp, pt, reached: false });
+    });
+
+    // -------------------------------------------------------------------------
+    // 8. INK-OUTLINED PASTEL PUNE BUILDINGS, TERRACOTTA ROOFS & WATER TANKS
+    // -------------------------------------------------------------------------
+    const dummy = new THREE.Object3D();
+    const facadeSpecs = [
+      { id: 'wada', wall: '#FAF0DE', trim: '#C9785C', modern: false, roof: 'pitched' },
+      { id: 'shop', wall: '#F3D9B8', trim: '#B9674C', modern: false, roof: 'awning' },
+      { id: 'walkup', wall: '#F3E7D1', trim: '#8EAD83', modern: false, roof: 'tank' },
+      { id: 'tower', wall: '#D9E5E5', trim: '#536B70', modern: true, roof: 'tank' },
+      { id: 'bungalow', wall: '#EAD6B7', trim: '#C9785C', modern: false, roof: 'pitched' },
+      { id: 'school', wall: '#E8E8D8', trim: '#84977A', modern: false, roof: 'parapet' }
+    ];
+
+    const facadeBatches = facadeSpecs.map((spec) => {
+      const sideTex = createIllustratedFacade(spec.wall, spec.trim, spec.modern, false);
+      const frontTex = createIllustratedFacade(spec.wall, spec.trim, spec.modern, true);
+      const sideMat = new THREE.MeshStandardMaterial({
+        map: sideTex, emissive: 0xF7D98C, emissiveMap: sideTex, emissiveIntensity: 0.0, roughness: 0.86
+      });
+      const frontMat = new THREE.MeshStandardMaterial({
+        map: frontTex, emissive: 0xF7D98C, emissiveMap: frontTex, emissiveIntensity: 0.0, roughness: 0.86
+      });
+      const roofMat = new THREE.MeshStandardMaterial({ color: spec.roof === 'pitched' ? 0xC9785C : 0xDED7C8, roughness: 0.92 });
+      buildingMats.push(sideMat, frontMat);
+      return { ...spec, mats: [sideMat, sideMat, roofMat, roofMat, frontMat, sideMat], entries: [] };
+    });
+
+    const buildingTotal = 420;
+    const tankPositions = [];
+    const pitchedRoofEntries = [];
+    const parapetEntries = [];
+
+    for (let i = 0; i < buildingTotal; i++) {
+      const t = (i / buildingTotal) * 0.96 + 0.02;
+      const pt = routeCurve.getPointAt(t);
+      const tan = routeCurve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+
+      const side = i % 2 === 0 ? 1 : -1;
+      const isTaljaiSide = side === -1 && t > 0.36 && t < 0.68;
+      const isMarketYardSide = side === 1 && t > 0.25 && t < 0.36;
+      const dist = isTaljaiSide
+        ? 112 + Math.random() * 55
+        : isMarketYardSide
+          ? 168 + Math.random() * 45
+          : 27 + Math.random() * 92;
+
+      const archetypeIndex = i % facadeSpecs.length;
+      const spec = facadeSpecs[archetypeIndex];
+      const profiles = [
+        { w: [15, 23], d: [14, 22], h: [10, 17] },
+        { w: [12, 19], d: [13, 21], h: [15, 25] },
+        { w: [15, 23], d: [14, 22], h: [24, 41] },
+        { w: [13, 20], d: [14, 22], h: [42, 72] },
+        { w: [19, 29], d: [17, 26], h: [8, 14] },
+        { w: [25, 40], d: [20, 32], h: [16, 29] }
+      ];
+      const profile = profiles[archetypeIndex];
+      const w = THREE.MathUtils.lerp(profile.w[0], profile.w[1], Math.random());
+      const d = THREE.MathUtils.lerp(profile.d[0], profile.d[1], Math.random());
+      const h = THREE.MathUtils.lerp(profile.h[0], profile.h[1], Math.random());
+
+      const bx = pt.x + right.x * side * dist;
+      const bz = pt.z + right.z * side * dist;
+      const nearCheck = getNearestRoadPoint(bx, bz);
+      if (nearCheck.dist < HALF_ROAD + Math.max(w, d) * 0.65 + 7) continue;
+      if (nearCheck.dist + Math.hypot(w, d) * 0.5 > routeIslandWidth(nearCheck.t) - 14) continue;
+
+      const terrainY = sampleTerrainHeight(bx, bz, nearCheck.dist);
+      const by = terrainY + h * 0.5;
+      // BoxGeometry's +Z facade is the front door side. Face that side toward
+      // the closest point on the road for buildings on either side.
+      const rotY = Math.atan2(nearCheck.pt.x - bx, nearCheck.pt.z - bz);
+
+      facadeBatches[archetypeIndex].entries.push({ bx, by, bz, w, h, d, rotY });
+      if (spec.roof === 'pitched') pitchedRoofEntries.push({ bx, y: terrainY + h + 1.8, bz, w, d, rotY });
+      else parapetEntries.push({ bx, y: terrainY + h + 0.22, bz, w, d, rotY });
+      if (spec.roof === 'tank') tankPositions.push({ x: bx, y: terrainY + h + 1.0, z: bz });
+    }
+
+    const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+    facadeBatches.forEach((batch) => {
+      const mesh = new THREE.InstancedMesh(unitBoxGeo, batch.mats, batch.entries.length);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      batch.entries.forEach((e, idx) => {
+        dummy.position.set(e.bx, e.by, e.bz);
+        dummy.rotation.set(0, e.rotY, 0);
+        dummy.scale.set(e.w, e.h, e.d);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(idx, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      scene.add(mesh);
+    });
+
+    // Terracotta Pitched Roofs on older Pune wadas / bungalows
+    const pitchedRoofs = new THREE.InstancedMesh(
+      new THREE.ConeGeometry(0.75, 1, 4).rotateY(Math.PI / 4),
+      terraRoofMat,
+      pitchedRoofEntries.length
+    );
+    pitchedRoofs.castShadow = true;
+    pitchedRoofEntries.forEach((r, idx) => {
+      dummy.position.set(r.bx, r.y, r.bz);
+      dummy.rotation.set(0, r.rotY, 0);
+      dummy.scale.set(r.w * 0.72, 5.5, r.d * 0.72);
+      dummy.updateMatrix();
+      pitchedRoofs.setMatrixAt(idx, dummy.matrix);
+    });
+    pitchedRoofs.instanceMatrix.needsUpdate = true;
+    scene.add(pitchedRoofs);
+
+    const parapetRoofs = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 0.4, 1),
+      new THREE.MeshStandardMaterial({ color: 0xD6C9B4, roughness: 0.92 }),
+      parapetEntries.length
+    );
+    parapetEntries.forEach((r, idx) => {
+      dummy.position.set(r.bx, r.y, r.bz);
+      dummy.rotation.set(0, r.rotY, 0);
+      dummy.scale.set(r.w + 1.2, 1, r.d + 1.2);
+      dummy.updateMatrix();
+      parapetRoofs.setMatrixAt(idx, dummy.matrix);
+    });
+    parapetRoofs.instanceMatrix.needsUpdate = true;
+    scene.add(parapetRoofs);
+
+    // Rooftop Water Tanks
+    const tanks = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.9, 0.9, 1.5, 10),
+      new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.6 }),
+      tankPositions.length
+    );
+    tankPositions.forEach((tp, idx) => {
+      dummy.position.set(tp.x, tp.y, tp.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      tanks.setMatrixAt(idx, dummy.matrix);
+    });
+    tanks.instanceMatrix.needsUpdate = true;
+    scene.add(tanks);
+
+    // -------------------------------------------------------------------------
+    // 9. ILLUSTRATED TREES (Leaf & Sun-Gold Accents), STREET LIGHTS & AUTO STANDS
+    // -------------------------------------------------------------------------
+    const treeCount = 600;
+    const treeTypes = [
+      { color: 0x8EAD83, scale: [1.25, 0.86, 1.2], crown: 4.6, geometry: new THREE.IcosahedronGeometry(2.5, 1) },
+      { color: 0x9AB487, scale: [1.02, 1.0, 1.02], crown: 4.1, geometry: new THREE.SphereGeometry(2.35, 8, 6) },
+      { color: 0x78966E, scale: [0.8, 1.35, 0.8], crown: 7.0, geometry: new THREE.ConeGeometry(2.1, 4.8, 7) },
+      { color: 0xC68168, scale: [1.25, 0.92, 1.25], crown: 4.9, geometry: new THREE.IcosahedronGeometry(2.5, 1) },
+      { color: 0xABC18D, scale: [0.62, 0.72, 0.62], crown: 2.8, geometry: new THREE.SphereGeometry(2.2, 8, 6) },
+      { color: 0x758E6C, scale: [0.82, 1.18, 0.82], crown: 5.6, geometry: new THREE.IcosahedronGeometry(2.5, 1) }
+    ];
+    const trunks = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.3, 0.5, 3.8, 6),
+      new THREE.MeshStandardMaterial({ color: 0x7A5C43, roughness: 0.92 }),
+      treeCount
+    );
+    const canopies = treeTypes.map((type) => new THREE.InstancedMesh(
+      type.geometry,
+      new THREE.MeshStandardMaterial({ color: type.color, roughness: 0.88 }),
+      Math.ceil(treeCount / treeTypes.length)
+    ));
+    const canopyCounts = treeTypes.map(() => 0);
+    canopies.forEach((mesh) => { mesh.castShadow = true; mesh.receiveShadow = true; });
+
+    for (let i = 0; i < treeCount; i++) {
+      let tx, ty, tz;
+      if (i < 220) {
+        const t = i / 220;
+        const pt = routeCurve.getPointAt(t);
+        const tan = routeCurve.getTangentAt(t).normalize();
+        const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+        const side = i % 2 === 0 ? 1 : -1;
+        const offset = HALF_ROAD + 4.5 + Math.random() * 3.5;
+        tx = pt.x + right.x * side * offset; tz = pt.z + right.z * side * offset;
+        const nearTree = getNearestRoadPoint(tx, tz);
+        if (nearTree.dist < HALF_ROAD + 4.0) {
+          tx += (tx - nearTree.pt.x) * 0.8;
+          tz += (tz - nearTree.pt.z) * 0.8;
+        }
+        ty = nearTree.pt.y;
+      } else if (i < 390) {
+        const t = (i - 220) / 170;
+        const pt = routeCurve.getPointAt(t);
+        const tan = routeCurve.getTangentAt(t).normalize();
+        const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+        const side = i % 2 === 0 ? 1 : -1;
+        const offset = 42 + Math.random() * 205;
+        tx = pt.x + right.x * side * offset;
+        tz = pt.z + right.z * side * offset;
+        ty = sampleTerrainHeight(tx, tz, offset);
+      } else {
+        const zooPt = gpsToWorld(18.4535, 73.8625, 0);
+        tx = zooPt.x + (Math.random() - 0.5) * 260;
+        tz = zooPt.z + (Math.random() - 0.5) * 220;
+        const nearZ = getNearestRoadPoint(tx, tz);
+        if (nearZ.dist < HALF_ROAD + 5.0) tx += 22;
+        ty = nearZ.pt.y;
+      }
+      const islandPoint = keepPointInsideRouteIsland(tx, tz, 30);
+      tx = islandPoint.x;
+      tz = islandPoint.z;
+      ty = sampleTerrainHeight(tx, tz, getNearestRoadPoint(tx, tz).dist);
+      const kind = i % treeTypes.length;
+      const type = treeTypes[kind];
+      const s = 0.82 + Math.random() * 0.62;
+      const trunkHeight = kind === 2 ? 7.5 : kind === 4 ? 2.6 : kind === 5 ? 5.6 : 4.0;
+      dummy.position.set(tx, ty + trunkHeight * 0.5, tz);
+      dummy.rotation.set(0, Math.random() * Math.PI, 0);
+      dummy.scale.set(s, trunkHeight / 3.8, s);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(tx, ty + trunkHeight + type.crown * 0.25, tz);
+      dummy.rotation.set(0, Math.random() * Math.PI, 0);
+      dummy.scale.set(type.scale[0] * s, type.scale[1] * s, type.scale[2] * s);
+      dummy.updateMatrix();
+      canopies[kind].setMatrixAt(canopyCounts[kind]++, dummy.matrix);
+    }
+    trunks.instanceMatrix.needsUpdate = true;
+    canopies.forEach((mesh) => { mesh.count = canopyCounts[canopies.indexOf(mesh)]; mesh.instanceMatrix.needsUpdate = true; });
+    scene.add(trunks, ...canopies);
+
+    // Street Lights
+    const lightCount = 120;
+    const poles = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.12, 0.16, 7.6, 6),
+      new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.6 }),
+      lightCount
+    );
+    const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.85, 0.22, 0.4), lampBulbMat, lightCount);
+    for (let i = 0; i < lightCount; i++) {
+      const t = (i + 0.5) / lightCount;
+      const pt = routeCurve.getPointAt(t);
+      const tan = routeCurve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+      const side = i % 2 === 0 ? 1 : -1;
+      const px = pt.x + right.x * side * (HALF_ROAD + 1.4);
+      const pz = pt.z + right.z * side * (HALF_ROAD + 1.4);
+      dummy.position.set(px, pt.y + 3.8, pz);
+      dummy.rotation.set(0, Math.atan2(tan.x, tan.z), 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      poles.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(px - right.x * side * 0.55, pt.y + 7.6, pz - right.z * side * 0.55);
+      dummy.updateMatrix();
+      bulbs.setMatrixAt(i, dummy.matrix);
+    }
+    poles.instanceMatrix.needsUpdate = true;
+    bulbs.instanceMatrix.needsUpdate = true;
+    scene.add(poles, bulbs);
+
+    // -------------------------------------------------------------------------
+    // 10. INK-OUTLINED AUTO-RICKSHAWS, CARS & TEST-DRIVE PMPML BUS
+    // -------------------------------------------------------------------------
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.6 });
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xE7C96D, roughness: 0.5 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x3A4A5E, roughness: 0.2 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x292929, roughness: 0.85 });
+    const smallWheelGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.2, 10).rotateZ(Math.PI / 2);
+
+    function createAutoRickshaw() {
+      const g = new THREE.Group();
+      const base = addInk(new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.72, 2.3), darkMat));
+      base.position.y = 0.6;
+      const hood = addInk(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.78, 1.8), yellowMat));
+      hood.position.set(0, 1.34, -0.15);
+      const wind = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.52, 0.08), glassMat);
+      wind.position.set(0, 1.28, 0.78);
+      g.add(base, hood, wind);
+      [[0, 0.9], [-0.6, -0.75], [0.6, -0.75]].forEach(([wx, wz]) => {
+        const w = new THREE.Mesh(smallWheelGeo, wheelMat);
+        w.position.set(wx, 0.28, wz);
+        g.add(w);
+      });
+      return g;
+    }
+
+    // Parked Auto-Rickshaw Stand at Swargate Terminus!
+    const standOrigin = gpsToWorld(18.5015, 73.8573, 0);
+    for (let a = 0; a < 5; a++) {
+      const parked = createAutoRickshaw();
+      parked.position.set(standOrigin.x - 4 + a * 2.4, 0, standOrigin.z - 12);
+      scene.add(parked);
+    }
+
+    const trafficUnits = [];
+    const carPalette = [0xFFFDF7, 0xD98B70, 0xA9C8DA, 0xE7C96D, 0x8EAD83];
+    for (let i = 0; i < 20; i++) {
+      let g;
+      if (i % 2 === 0) {
+        g = createAutoRickshaw();
+      } else {
+        g = new THREE.Group();
+        const body = addInk(new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 0.68, 3.9),
+          new THREE.MeshStandardMaterial({ color: carPalette[i % carPalette.length], roughness: 0.55 })
+        ));
+        body.position.y = 0.6;
+        const cabin = addInk(new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.55, 2.0), glassMat));
+        cabin.position.set(0, 1.2, -0.15);
+        g.add(body, cabin);
+        [[-0.84, 1.2], [0.84, 1.2], [-0.84, -1.2], [0.84, -1.2]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(smallWheelGeo, wheelMat);
+          w.position.set(wx, 0.28, wz);
+          g.add(w);
+        });
+      }
+      scene.add(g);
+      trafficUnits.push({
+        mesh: g,
+        t: i / 20,
+        dir: i % 3 === 0 ? -1 : 1,
+        laneOffset: (i % 2 === 0 ? -1 : 1) * [1.85, 5.5, 9.15][Math.floor(i / 2) % 3] + (Math.random() - 0.5) * 0.45,
+        speed: 0.008 + Math.random() * 0.006
+      });
+    }
+
+    // Use the exact PMPML models and geometry made by the bus garage page.
+    const busTypes = {
+      standard: { name: 'Green City / CNG', variant: 'green', length: 6.3, width: 2.08, height: 2.28, bodyColor: 0x22a83a, beltColor: 0xf59e0b, maxSpeed: 31, accel: 11.5, brake: 23, turnRate: 1.75 },
+      ebus: { name: 'EV White / Olectra', variant: 'ev-white', length: 6.2, width: 2.05, height: 2.25, bodyColor: 0xf8fafc, beltColor: 0xeab308, maxSpeed: 28, accel: 16, brake: 28, turnRate: 2.1 },
+      brt: { name: 'Blue City / Midi', variant: 'blue', length: 5.8, width: 2.02, height: 2.22, bodyColor: 0x1b75d0, beltColor: 0xfacc15, maxSpeed: 26, accel: 14, brake: 26, turnRate: 2.45 }
+    };
+    const busRigs = Object.fromEntries(Object.entries(busTypes).map(([key, config]) => [key, createPMPMLBus(config)]));
+    let selectedBus = 'standard';
+    let busRig = busRigs[selectedBus];
+    let bus = busRig.group;
+    scene.add(bus);
+
+    const startPt = routeCurve.getPointAt(0.01);
+    const startTan = routeCurve.getTangentAt(0.01).normalize();
+    const startHeading = Math.atan2(startTan.x, startTan.z);
+
+    const vehicle = {
+      pos: startPt.clone(),
+      heading: startHeading, speed: 0, maxSpeed: busTypes.standard.maxSpeed, accel: busTypes.standard.accel, brake: busTypes.standard.brake, turnRate: busTypes.standard.turnRate, steer: 0, progressT: 0, checkpointsPassed: 0,
+      passengers: 0, raceStartedAt: 0, raceFinishedAt: 0, bodyTilt: 0
+    };
+    document.getElementById('bus-choice').addEventListener('change', (event) => {
+      selectedBus = event.target.value;
+      const config = busTypes[selectedBus];
+      Object.assign(vehicle, { maxSpeed: config.maxSpeed, accel: config.accel, brake: config.brake, turnRate: config.turnRate });
+      scene.remove(bus);
+      busRig = busRigs[selectedBus]; bus = busRig.group;
+      vehicle.bodyTilt = 0; busRig.bodyGroup.rotation.set(0, 0, 0);
+      bus.position.copy(vehicle.pos); bus.rotation.set(0, vehicle.heading, 0);
+      scene.add(bus);
+      sendRoom({ type: 'bus', playerId, bus: selectedBus });
+    });
+    const busPhysicsBody = physicsWorld.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(startPt.x, 0, startPt.z)
+        .setGravityScale(0)
+        .setLinearDamping(0.15)
+        .setCanSleep(false)
+        .setCcdEnabled(true)
+        .lockRotations()
+    );
+    physicsWorld.createCollider(
+      RAPIER.ColliderDesc.cuboid(busTypes.standard.width * 0.51, 1.6, busTypes.standard.length * 0.49)
+        .setTranslation(0, 1.55, 0)
+        .setFriction(0.85)
+        .setRestitution(0.03),
+      busPhysicsBody
+    );
+    busPhysicsBody.setRotation({
+      x: 0,
+      y: Math.sin(startHeading * 0.5),
+      z: 0,
+      w: Math.cos(startHeading * 0.5)
+    }, true);
+    let physicsAccumulator = 0;
+    const previousPhysicsPos = vehicle.pos.clone();
+    const currentPhysicsPos = vehicle.pos.clone();
+    bus.position.copy(vehicle.pos);
+    bus.rotation.y = vehicle.heading;
+      vehicle.steer = 0;
+
+    applyTimePreset('day');
+
+    // -------------------------------------------------------------------------
+    // 11. INPUT, MODES, LANDMARK INSPECTOR & MINIMAP
+    // -------------------------------------------------------------------------
+    let mode = 'orbit';
+    let tourT = 0;
+    const keys = { up: false, down: false, brake: false, left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+      if (e.code === 'Space') keys.brake = true;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (racePhase === 'race') pauseRace();
+        else if (racePhase === 'paused') resumeRace();
+      }
+      if (e.code === 'KeyR' && mode === 'drive' && racePhase === 'race') restartRace();
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+      if (e.code === 'Space') keys.brake = false;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+    });
+
+    function bindTouch(id, keyName) {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); keys[keyName] = true; });
+      el.addEventListener('pointerup', () => { keys[keyName] = false; });
+      el.addEventListener('pointercancel', () => { keys[keyName] = false; });
+      el.addEventListener('pointerleave', () => { keys[keyName] = false; });
+    }
+    bindTouch('t-gas', 'up'); bindTouch('t-brake', 'brake');
+    bindTouch('t-left', 'left'); bindTouch('t-right', 'right');
+
+    const btnOrbit = document.getElementById('btn-orbit');
+    const btnTour = document.getElementById('btn-tour');
+    const btnDrive = document.getElementById('btn-drive');
+    const hintEl = document.getElementById('controls-hint');
+    const touchEl = document.getElementById('touch-controls');
+    const lmCard = document.getElementById('landmark-card');
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      btnOrbit.classList.toggle('active', mode === 'orbit');
+      btnTour.classList.toggle('active', mode === 'tour');
+      btnDrive.classList.toggle('active', mode === 'drive');
+      controls.enabled = mode === 'orbit';
+      touchEl.classList.toggle('visible', mode === 'drive');
+      if (mode !== 'orbit') lmCard.classList.remove('show');
+      hintEl.textContent = mode === 'orbit'
+        ? 'DRAG • ORBIT  /  SCROLL • ZOOM  /  RIGHT-DRAG • PAN'
+        : mode === 'tour'
+          ? 'CAMERA TOUR  •  NH 60 SATARA ROAD'
+          : 'WASD / ARROWS • DRIVE  /  R • RESET';
+    }
+
+    btnOrbit.addEventListener('click', () => setMode('orbit'));
+    btnTour.addEventListener('click', () => { tourT = 0; setMode('tour'); });
+    btnDrive.addEventListener('click', () => setMode('drive'));
+    document.getElementById('btn-day').addEventListener('click', () => applyTimePreset('day'));
+    document.getElementById('btn-sunset').addEventListener('click', () => applyTimePreset('sunset'));
+    document.getElementById('btn-night').addEventListener('click', () => applyTimePreset('night'));
+
+    function resetBusToStart() {
+      vehicle.pos.copy(startPt);
+      vehicle.heading = startHeading; vehicle.speed = 0; vehicle.progressT = 0; vehicle.checkpointsPassed = 0;
+      vehicle.steer = 0;
+      busPhysicsBody.setTranslation({ x: vehicle.pos.x, y: 0, z: vehicle.pos.z }, true);
+      busPhysicsBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      busPhysicsBody.setRotation({ x: 0, y: Math.sin(startHeading * 0.5), z: 0, w: Math.cos(startHeading * 0.5) }, true);
+      previousPhysicsPos.copy(vehicle.pos); currentPhysicsPos.copy(vehicle.pos);
+      bus.position.copy(vehicle.pos); bus.rotation.set(0, startHeading, 0); vehicle.bodyTilt = 0;
+      busRig.bodyGroup.rotation.set(0, 0, 0);
+      vehicle.steer = 0;
+      physicsAccumulator = 0;
+      checkpointMeshes.forEach((c) => { c.reached = false; });
+      passengerStops.forEach((stop) => { stop.collected = false; stop.mesh.visible = true; });
+      vehicle.passengers = 0; vehicle.raceStartedAt = 0; vehicle.raceFinishedAt = 0;
+      updateRaceObjective();
+      passengerEl.textContent = '0'; timeEl.textContent = '0:00'; stopNote.textContent = 'Passengers: stop near a shelter to pick them up.';
+      document.getElementById('hud-cp').textContent = `0 / ${checkpointMeshes.length}`;
+    }
+
+    document.getElementById('landmark-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-idx]');
+      if (!btn) return;
+      const lm = LANDMARKS[parseInt(btn.dataset.idx, 10)];
+      if (!lm) return;
+      const pt = routeCurve.getPointAt(lm.t);
+      setMode('orbit');
+      camera.position.set(pt.x + 80, pt.y + 56, pt.z - 85);
+      controls.target.set(pt.x, pt.y + 2, pt.z + 20);
+      controls.update();
+      document.getElementById('lm-title').textContent = lm.name;
+      document.getElementById('lm-desc').textContent = lm.desc;
+      document.getElementById('lm-coords').textContent = lm.gps;
+      lmCard.classList.add('show');
+    });
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    const miniCanvas = document.getElementById('minimap');
+    const mCtx = miniCanvas.getContext('2d');
+    const speedEl = document.getElementById('hud-speed');
+    const cpEl = document.getElementById('hud-cp');
+    const pctEl = document.getElementById('hud-progress-txt');
+    const miniPctEl = document.getElementById('minimap-pct');
+    const fillEl = document.getElementById('hud-progress-fill');
+
+    // Race audio is created only after a user gesture, as required by browsers.
+    let audioContext = null, engineOsc = null, engineGain = null, muted = false;
+    function initRaceAudio() {
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioContext = new AudioContextClass();
+        engineOsc = audioContext.createOscillator();
+        engineGain = audioContext.createGain();
+        engineOsc.type = 'sawtooth'; engineOsc.frequency.value = 52;
+        engineGain.gain.value = 0;
+        engineOsc.connect(engineGain); engineGain.connect(audioContext.destination); engineOsc.start();
+      }
+      if (audioContext.state === 'suspended') audioContext.resume();
+    }
+    function playCue(frequency = 660, duration = 0.16) {
+      if (muted) return;
+      initRaceAudio(); if (!audioContext) return;
+      const osc = audioContext.createOscillator(), gain = audioContext.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(frequency, audioContext.currentTime);
+      gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, audioContext.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + duration);
+      osc.connect(gain); gain.connect(audioContext.destination); osc.start(); osc.stop(audioContext.currentTime + duration);
+    }
+    function toggleSound() {
+      muted = !muted;
+      document.getElementById('sound-toggle').textContent = `Sound: ${muted ? 'off' : 'on'}`;
+      document.getElementById('sound-toggle').setAttribute('aria-pressed', String(muted));
+      document.getElementById('sound-toggle-race').textContent = muted ? '♫ Off' : '♫ Sound';
+      if (engineGain && audioContext) engineGain.gain.setTargetAtTime(muted ? 0 : Math.min(0.035, Math.abs(vehicle.speed) * 0.0008), audioContext.currentTime, 0.08);
+    }
+    document.getElementById('sound-toggle').addEventListener('click', toggleSound);
+    document.getElementById('sound-toggle-race').addEventListener('click', toggleSound);
+    window.addEventListener('pointerdown', initRaceAudio, { once: true });
+    window.addEventListener('keydown', initRaceAudio, { once: true });
+
+    const passengerEl = document.getElementById('hud-passengers');
+    const timeEl = document.getElementById('hud-time');
+    const stopNote = document.getElementById('passenger-note');
+    const REQUIRED_PICKUPS = 6;
+    function updateRaceObjective() {
+      const collected = passengerStops.filter((item) => item.collected).length;
+      const nextStop = passengerStops.find((item) => !item.collected && item.t >= vehicle.progressT);
+      const message = collected >= REQUIRED_PICKUPS
+        ? `REQUIREMENT MET · FINISH AT KATRAJ · ${vehicle.passengers} PAX`
+        : `PASSENGERS ${collected}/${REQUIRED_PICKUPS} STOPS${nextStop ? ` · NEXT ${nextStop.name.toUpperCase()}` : ''}`;
+      document.getElementById('race-objective').textContent = message;
+    }
+    function collectPassengerStop() {
+      const stop = passengerStops.find((item) => !item.collected && vehicle.pos.distanceTo(routeCurve.getPointAt(item.t)) < 15);
+      if (!stop || Math.abs(vehicle.speed) > 4.2) return;
+      stop.collected = true;
+      stop.mesh.visible = false;
+      vehicle.passengers += stop.mesh.userData.count;
+      passengerEl.textContent = vehicle.passengers;
+      stopNote.textContent = `Picked up ${stop.mesh.userData.count} passengers at ${stop.name}`;
+      updateRaceObjective();
+      showToast(`Passengers aboard · ${stop.name}`);
+      playCue(740, 0.2);
+      if (socket && socket.readyState === WebSocket.OPEN) sendRoom({ type: 'pickup', playerId, stop: stop.index });
+    }
+    function beginRace(startAt = performance.now()) {
+      if (vehicle.raceStartedAt || vehicle.raceFinishedAt) return;
+      vehicle.raceStartedAt = startAt;
+      racePhase = 'race';
+      setGameScreen('race');
+      updateRaceObjective();
+      roomStartAt = 0;
+      playCue(880, 0.34);
+    }
+    function queueRaceStart(startAt = Date.now() + 4500) {
+      roomStartAt = startAt;
+      racePhase = 'loading';
+      document.getElementById('loading-bus').textContent = `Selected bus · ${document.querySelector('#bus-choice option:checked').textContent}`;
+      setGameScreen('loading');
+      setMode('drive');
+    }
+    function finishRace() {
+      if (vehicle.raceFinishedAt) return;
+      if (passengerStops.filter((item) => item.collected).length < REQUIRED_PICKUPS) {
+        stopNote.textContent = `Pick up passengers at ${REQUIRED_PICKUPS} stops before finishing.`;
+        showToast('More passenger stops needed');
+        return;
+      }
+      vehicle.raceFinishedAt = performance.now(); vehicle.speed = 0;
+      racePhase = 'results';
+      document.getElementById('result-time').textContent = formatRaceTime(vehicle.raceFinishedAt - vehicle.raceStartedAt);
+      document.getElementById('result-passengers').textContent = String(vehicle.passengers);
+      setGameScreen('results');
+      showToast(`Finish! ${vehicle.passengers} passengers · ${formatRaceTime(vehicle.raceFinishedAt - vehicle.raceStartedAt)}`);
+      stopNote.textContent = `Finished with ${vehicle.passengers} passengers in ${formatRaceTime(vehicle.raceFinishedAt - vehicle.raceStartedAt)}.`;
+      playCue(990, 0.55);
+    }
+    function formatRaceTime(ms) { const total = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; }
+    function clearDriveKeys() { keys.up = keys.down = keys.brake = keys.left = keys.right = false; }
+    function pauseRace() { if (racePhase !== 'race') return; clearDriveKeys(); vehicle.speed = 0; racePhase = 'paused'; setGameScreen('paused'); }
+    function resumeRace() { if (racePhase !== 'paused') return; racePhase = 'race'; setGameScreen('race'); }
+    function restartRace() {
+      resetBusToStart();
+      if (roomCode) { racePhase = 'lobby'; setGameScreen('lobby'); }
+      else queueRaceStart();
+    }
+    function returnToMainMenu() {
+      if (socket) { socket.close(); socket = null; }
+      clearRoomPeers();
+      roomCode = ''; isRoomHost = false; roomStartAt = 0; localGridAssigned = false;
+      document.getElementById('toggle-leaderboard').hidden = true;
+      document.getElementById('race-leaderboard').hidden = true;
+      history.replaceState(null, '', location.pathname);
+      clearDriveKeys(); setMode('orbit'); resetBusToStart();
+      racePhase = 'menu'; setGameScreen('menu');
+    }
+    document.getElementById('start-solo').addEventListener('click', () => {
+      if (socket) { socket.close(); socket = null; }
+      clearRoomPeers();
+      roomCode = ''; isRoomHost = false; localGridAssigned = false;
+      document.getElementById('toggle-leaderboard').hidden = true;
+      resetBusToStart();
+      queueRaceStart();
+    });
+    document.getElementById('open-lobby').addEventListener('click', () => setGameScreen('lobby'));
+    document.getElementById('room-back').addEventListener('click', () => setGameScreen('menu'));
+    document.getElementById('pause-race').addEventListener('click', pauseRace);
+    document.getElementById('toggle-leaderboard').addEventListener('click', () => {
+      const board = document.getElementById('race-leaderboard');
+      board.hidden = !board.hidden;
+    });
+    document.getElementById('resume-race').addEventListener('click', resumeRace);
+    document.getElementById('pause-restart').addEventListener('click', restartRace);
+    document.getElementById('pause-exit').addEventListener('click', returnToMainMenu);
+    document.getElementById('race-again').addEventListener('click', () => {
+      resetBusToStart();
+      if (roomCode) { racePhase = 'lobby'; setGameScreen('lobby'); }
+      else queueRaceStart();
+    });
+    document.getElementById('results-menu').addEventListener('click', returnToMainMenu);
+
+    // WebSocket rooms are hosted by scripts/serve-static.js; room state is ephemeral.
+    let socket = null, roomCode = '', isRoomHost = false, roomStartAt = 0;
+    let localGridAssigned = false;
+    const playerId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+    const peers = new Map();
+    const peerMeshes = new Map();
+    const peerBusTypes = new Map();
+    const playerListEl = document.getElementById('room-players');
+    const roomStatusEl = document.getElementById('room-status');
+    const roomCopyBtn = document.getElementById('room-copy');
+    const roomStartBtn = document.getElementById('room-start');
+    function sendRoom(message) { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); }
+    function clearRoomPeers() {
+      peerMeshes.forEach((mesh) => scene.remove(mesh));
+      peerMeshes.clear(); peerBusTypes.clear(); peers.clear();
+    }
+    function connectRoom(code, host) {
+      roomCode = code; isRoomHost = host;
+      const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      socket = new WebSocket(`${wsProtocol}//${location.host}/rooms`);
+      roomStatusEl.textContent = 'Connecting to room…';
+      socket.addEventListener('open', () => {
+        sendRoom({ type: 'join', room: roomCode, playerId, name: `Driver ${playerId.slice(0, 4)}`, host });
+        sendRoom({ type: 'bus', playerId, bus: selectedBus });
+      });
+      socket.addEventListener('message', (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'room') {
+          roomCode = data.room; isRoomHost = data.hostId === playerId;
+          document.getElementById('toggle-leaderboard').hidden = false;
+          roomStatusEl.textContent = `Room ${roomCode} · ${data.players.length} driver${data.players.length === 1 ? '' : 's'}`;
+          if (!localGridAssigned && !vehicle.raceStartedAt) {
+            const slot = Math.max(0, data.players.findIndex((player) => player.id === playerId));
+            const spacing = [-8, -5.5, -3, -0.5, 0.5, 3, 5.5, 8][slot];
+            const tan = routeCurve.getTangentAt(0.01).normalize();
+            const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+            vehicle.pos.copy(startPt).addScaledVector(right, spacing);
+            vehicle.heading = startHeading;
+            busPhysicsBody.setTranslation({ x: vehicle.pos.x, y: 0, z: vehicle.pos.z }, true);
+            busPhysicsBody.setRotation({ x: 0, y: Math.sin(startHeading * 0.5), z: 0, w: Math.cos(startHeading * 0.5) }, true);
+            previousPhysicsPos.copy(vehicle.pos); currentPhysicsPos.copy(vehicle.pos);
+            bus.position.copy(vehicle.pos); bus.rotation.y = startHeading;
+            localGridAssigned = true;
+          }
+          playerListEl.replaceChildren(...data.players.map((player) => {
+            const li = document.createElement('li'); li.dataset.playerId = player.id;
+            li.dataset.label = `${player.name} · ${busTypes[player.bus || 'standard']?.name || 'PMPML'}${player.id === data.hostId ? ' · host' : ''}`;
+            li.textContent = li.dataset.label;
+            return li;
+          }));
+          roomCopyBtn.hidden = false; roomStartBtn.hidden = !isRoomHost;
+          data.players.filter((player) => player.id !== playerId).forEach(ensurePeerBus);
+          [...peers.keys()].filter((id) => !data.players.some((player) => player.id === id)).forEach((id) => { peers.delete(id); scene.remove(peerMeshes.get(id)); peerMeshes.delete(id); peerBusTypes.delete(id); });
+          if (data.startedAt && !vehicle.raceStartedAt) queueRaceStart(data.startedAt);
+        } else if (data.type === 'state') {
+          const previous = peers.get(data.playerId) || {};
+          peers.set(data.playerId, { ...previous, ...data.state, receivedAt: performance.now() });
+          ensurePeerBus({ id: data.playerId });
+        } else if (data.type === 'race-start') {
+          queueRaceStart(data.startedAt);
+        } else if (data.type === 'pickup') {
+          const peer = peers.get(data.playerId) || {}; peer.lastPickup = data.stop; peers.set(data.playerId, peer);
+        } else if (data.type === 'error') roomStatusEl.textContent = data.message;
+      });
+      socket.addEventListener('close', () => { roomStatusEl.textContent = roomCode ? 'Room disconnected · race continues locally' : 'Solo race'; roomStartBtn.hidden = true; });
+      socket.addEventListener('error', () => { roomStatusEl.textContent = 'Could not connect. Start the game with the room server to invite friends.'; });
+    }
+    function ensurePeerBus(player) {
+      if (!player.id || player.id === playerId) return;
+      const type = busTypes[player.bus] ? player.bus : 'standard';
+      if (peerMeshes.has(player.id) && peerBusTypes.get(player.id) === type) return;
+      if (peerMeshes.has(player.id)) scene.remove(peerMeshes.get(player.id));
+      const remote = busRigs[type].group.clone(true);
+      scene.add(remote); peerMeshes.set(player.id, remote); peerBusTypes.set(player.id, type);
+    }
+    document.getElementById('room-create').addEventListener('click', () => {
+      const code = Math.random().toString(36).slice(2, 8).toUpperCase();
+      document.getElementById('room-code').value = code; connectRoom(code, true);
+      history.replaceState(null, '', `${location.pathname}?room=${code}`);
+    });
+    document.getElementById('room-join').addEventListener('click', () => {
+      const code = document.getElementById('room-code').value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{4,6}$/.test(code)) { roomStatusEl.textContent = 'Enter a valid 4–6 character room code.'; return; }
+      connectRoom(code, false); history.replaceState(null, '', `${location.pathname}?room=${code}`);
+    });
+    roomCopyBtn.addEventListener('click', async () => {
+      const url = new URL(location.href); url.searchParams.set('room', roomCode);
+      try { await navigator.clipboard.writeText(url.href); }
+      catch {
+        const temp = document.createElement('textarea'); temp.value = url.href; document.body.append(temp); temp.select(); document.execCommand('copy'); temp.remove();
+      }
+      roomStatusEl.textContent = 'Invite link copied. Send it to your friends.';
+    });
+    roomStartBtn.addEventListener('click', () => sendRoom({ type: 'start', playerId }));
+    const invitedRoom = new URLSearchParams(location.search).get('room');
+    if (invitedRoom) { document.getElementById('room-code').value = invitedRoom.toUpperCase(); connectRoom(invitedRoom.toUpperCase(), false); }
+    let lastRoomSync = 0;
+    let lastStandingsUpdate = 0;
+    let lastCountdownCue = 0;
+    let lastObjectiveUpdate = 0;
+
+    function worldToMini(wx, wz) {
+      return [73 + wx * 0.075, 14 + THREE.MathUtils.clamp(wz / 2800, 0, 1) * 192];
+    }
+
+    function drawMinimap(markerPos) {
+      mCtx.clearRect(0, 0, 146, 220);
+      const [lx, ly] = worldToMini(katrajLakePos.x, katrajLakePos.z);
+      mCtx.fillStyle = 'rgba(155, 195, 214, 0.55)';
+      mCtx.beginPath(); mCtx.ellipse(lx, ly, 11, 7, 0, 0, Math.PI * 2); mCtx.fill();
+
+      mCtx.strokeStyle = document.body.classList.contains('night') ? '#EDE8DC' : '#292929';
+      mCtx.lineWidth = 3.5;
+      mCtx.beginPath();
+      for (let i = 0; i <= SAMPLES; i += 4) {
+        const p = sampledPoints[i];
+        const [mx, my] = worldToMini(p.x, p.z);
+        if (i === 0) mCtx.moveTo(mx, my); else mCtx.lineTo(mx, my);
+      }
+      mCtx.stroke();
+
+      if (markerPos) {
+        const [mx, my] = worldToMini(markerPos.x, markerPos.z);
+        mCtx.fillStyle = '#D98B70';
+        mCtx.beginPath(); mCtx.arc(mx, my, 5, 0, Math.PI * 2); mCtx.fill();
+        mCtx.strokeStyle = '#FFFDF7'; mCtx.lineWidth = 1.5; mCtx.stroke();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. ANIMATION LOOP (Zero per-frame allocations)
+    // -------------------------------------------------------------------------
+    const clock = new THREE.Clock();
+    const scratchCamPos = new THREE.Vector3();
+    const scratchLookAt = new THREE.Vector3();
+    const scratchRight = new THREE.Vector3();
+    const scratchTrafficPt = new THREE.Vector3();
+    const scratchTrafficTan = new THREE.Vector3();
+
+    function findClosestSampleIndex(pos) {
+      let bestIdx = 0, bestDistSq = Infinity;
+      for (let i = 0; i <= SAMPLES; i++) {
+        const p = sampledPoints[i];
+        const dx = pos.x - p.x, dz = pos.z - p.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < bestDistSq) { bestDistSq = dSq; bestIdx = i; }
+      }
+      return bestIdx;
+    }
+
+    const scratchSmoothLookAt = startPt.clone();
+
+    function sampleRoadSmooth(pos) {
+      const idx = findClosestSampleIndex(pos);
+      const i0 = Math.max(0, idx - 1);
+      const i1 = Math.min(SAMPLES, idx + 1);
+      const a = sampledPoints[i0];
+      const b = sampledPoints[i1];
+      const abx = b.x - a.x, abz = b.z - a.z;
+      const abLenSq = abx * abx + abz * abz;
+      let u = 0.5;
+      if (abLenSq > 0.0001) {
+        u = THREE.MathUtils.clamp(((pos.x - a.x) * abx + (pos.z - a.z) * abz) / abLenSq, 0, 1);
+      }
+      return {
+        idx,
+        x: THREE.MathUtils.lerp(a.x, b.x, u),
+        y: THREE.MathUtils.lerp(a.y, b.y, u),
+        z: THREE.MathUtils.lerp(a.z, b.z, u)
+      };
+    }
+
+    let lastHudSpeed = -1, lastHudPct = -1;
+
+    function addInstancedInkOutline(mesh, threshold = 20) {
+      if (mesh.count === 0) return;
+      const edgeGeometry = new THREE.EdgesGeometry(mesh.geometry, threshold);
+      const sourcePositions = edgeGeometry.attributes.position;
+      const positions = new Float32Array(sourcePositions.count * mesh.count * 3);
+      const instanceMatrix = new THREE.Matrix4();
+      const vertex = new THREE.Vector3();
+      let write = 0;
+
+      for (let instance = 0; instance < mesh.count; instance++) {
+        mesh.getMatrixAt(instance, instanceMatrix);
+        instanceMatrix.premultiply(mesh.matrixWorld);
+        for (let i = 0; i < sourcePositions.count; i++) {
+          vertex.fromBufferAttribute(sourcePositions, i).applyMatrix4(instanceMatrix);
+          positions[write++] = vertex.x;
+          positions[write++] = vertex.y;
+          positions[write++] = vertex.z;
+        }
+      }
+
+      const outlineGeometry = new THREE.BufferGeometry();
+      outlineGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      outlineGeometry.computeBoundingSphere();
+      const outline = new THREE.LineSegments(outlineGeometry, inkLineMat);
+      outline.frustumCulled = false;
+      scene.add(outline);
+      edgeGeometry.dispose();
+    }
+
+    function outlineUnoutlinedSceneMeshes() {
+      scene.updateMatrixWorld(true);
+      const meshes = [];
+      scene.traverse((object) => {
+        if (object.isMesh && !object.userData.hasInkOutline) meshes.push(object);
+      });
+      meshes.forEach((mesh) => {
+        if (mesh.isInstancedMesh) addInstancedInkOutline(mesh);
+        else addInk(mesh);
+      });
+      return meshes.length;
+    }
+
+    const outlinedMeshCount = outlineUnoutlinedSceneMeshes();
+    setBootProgress(92, 'Polishing the city view…');
+    setGameScreen(requestedRoomAtBoot ? 'lobby' : 'menu');
+    setBootProgress(100, 'Route ready · Swargate → Katraj');
+    window.__OPEN_RACE_DIAGNOSTICS__ = {
+      rapierReady: true,
+      postProcessingPasses: composer.passes.length,
+      meshOptimization: groundOptimizationStats,
+      boundaryColliderCount: physicsWorld.colliders.len(),
+      outlinedMeshCount,
+      outlineReady: true,
+      getDriveState: () => ({ mode, speed: vehicle.speed, throttling: keys.up })
+    };
+
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      for (let i = 0; i < trafficUnits.length; i++) {
+        const u = trafficUnits[i];
+        u.t = (u.t + u.dir * u.speed * dt + 1) % 1;
+        routeCurve.getPointAt(u.t, scratchTrafficPt);
+        routeCurve.getTangentAt(u.t, scratchTrafficTan).normalize();
+        scratchRight.crossVectors(scratchTrafficTan, upVec).normalize();
+        u.mesh.position.copy(scratchTrafficPt).addScaledVector(scratchRight, u.laneOffset);
+        u.mesh.rotation.y = Math.atan2(scratchTrafficTan.x * u.dir, scratchTrafficTan.z * u.dir);
+      }
+
+      if (mode === 'tour') {
+        tourT = (tourT + dt * 0.028) % 1;
+        const pt = routeCurve.getPointAt(tourT);
+        const ahead = routeCurve.getPointAt(Math.min(1, tourT + 0.025));
+        scratchCamPos.set(pt.x + 18, pt.y + 18, pt.z - 26);
+        camera.position.lerp(scratchCamPos, 1 - Math.exp(-4 * dt));
+        camera.lookAt(ahead.x, ahead.y + 3, ahead.z);
+      } else if (mode === 'drive') {
+        const throttle = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+        const braking = keys.brake || (keys.down && vehicle.speed > 0.5);
+        if (racePhase !== 'race' || vehicle.raceFinishedAt) vehicle.speed = 0;
+        else if (braking) vehicle.speed = Math.abs(vehicle.speed) <= vehicle.brake * dt ? 0 : vehicle.speed - Math.sign(vehicle.speed) * vehicle.brake * dt;
+        else if (throttle !== 0) vehicle.speed += throttle * vehicle.accel * (throttle < 0 ? 0.7 : 1) * dt;
+        else vehicle.speed = Math.abs(vehicle.speed) <= 5.5 * dt ? 0 : vehicle.speed - Math.sign(vehicle.speed) * 5.5 * dt;
+
+        vehicle.speed = THREE.MathUtils.clamp(vehicle.speed, -vehicle.maxSpeed * 0.45, vehicle.maxSpeed);
+        const steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+        const speedFactor = THREE.MathUtils.clamp(Math.abs(vehicle.speed) / 8, 0.25, 1);
+        const dirSign = vehicle.speed >= -0.1 ? 1 : -1;
+        const targetSteer = steerInput * 0.48;
+        vehicle.steer += (targetSteer - vehicle.steer) * Math.min(1, dt * 10);
+        if (Math.abs(vehicle.speed) > 0.15) vehicle.heading += (vehicle.steer / 0.48) * vehicle.turnRate * speedFactor * dirSign * dt;
+
+        busPhysicsBody.setLinvel({
+          x: Math.sin(vehicle.heading) * vehicle.speed,
+          y: 0,
+          z: Math.cos(vehicle.heading) * vehicle.speed
+        }, true);
+        busPhysicsBody.setRotation({
+          x: 0,
+          y: Math.sin(vehicle.heading * 0.5),
+          z: 0,
+          w: Math.cos(vehicle.heading * 0.5)
+        }, true);
+        physicsAccumulator += dt;
+        while (physicsAccumulator >= FIXED_DT) {
+          previousPhysicsPos.copy(currentPhysicsPos);
+          physicsWorld.step();
+          const steppedPosition = busPhysicsBody.translation();
+          currentPhysicsPos.set(steppedPosition.x, 0, steppedPosition.z);
+          physicsAccumulator -= FIXED_DT;
+        }
+        vehicle.pos.lerpVectors(previousPhysicsPos, currentPhysicsPos,
+          THREE.MathUtils.clamp(physicsAccumulator / FIXED_DT, 0, 1));
+
+        bus.position.copy(vehicle.pos);
+        bus.rotation.y = vehicle.heading;
+        const wheelDelta = (vehicle.speed * dt) / 0.42;
+        for (let i = 0; i < busRig.allWheels.length; i++) busRig.allWheels[i].rotation.x += wheelDelta;
+        for (let i = 0; i < busRig.frontWheels.length; i++) busRig.frontWheels[i].rotation.y = vehicle.steer;
+        busRig.taillightMat.emissiveIntensity = braking ? 3 : 0.9;
+
+        scratchCamPos.set(
+          vehicle.pos.x - Math.sin(vehicle.heading) * 17,
+          vehicle.pos.y + 6.8,
+          vehicle.pos.z - Math.cos(vehicle.heading) * 17
+        );
+        camera.position.lerp(scratchCamPos, 1 - Math.exp(-10 * dt));
+        scratchLookAt.set(
+          vehicle.pos.x + Math.sin(vehicle.heading) * 12,
+          vehicle.pos.y + 2.2,
+          vehicle.pos.z + Math.cos(vehicle.heading) * 12
+        );
+        scratchSmoothLookAt.lerp(scratchLookAt, 1 - Math.exp(-12 * dt));
+        camera.lookAt(scratchSmoothLookAt);
+
+        const idx = findClosestSampleIndex(vehicle.pos);
+        vehicle.progressT = idx / SAMPLES;
+        checkpointMeshes.forEach((cp, cIdx) => {
+          if (!cp.reached && vehicle.pos.distanceTo(cp.pt) < 18) {
+            cp.reached = true;
+            vehicle.checkpointsPassed = Math.max(vehicle.checkpointsPassed, cIdx + 1);
+            cpEl.textContent = `${vehicle.checkpointsPassed} / ${checkpointMeshes.length}`;
+            showToast(cp.name);
+          }
+        });
+        if (racePhase === 'race') collectPassengerStop();
+        if (racePhase === 'race' && !vehicle.raceFinishedAt && vehicle.progressT >= 0.985) finishRace();
+        const targetRoll = -vehicle.steer * (vehicle.speed / vehicle.maxSpeed) * 0.08;
+        const targetPitch = braking ? 0.025 : (keys.up ? -0.015 : 0);
+        vehicle.bodyTilt += (targetRoll - vehicle.bodyTilt) * (1 - Math.exp(-8 * dt));
+        busRig.bodyGroup.rotation.z = vehicle.bodyTilt;
+        busRig.bodyGroup.rotation.x += (targetPitch - busRig.bodyGroup.rotation.x) * Math.min(1, dt * 8);
+      if (vehicle.raceStartedAt && !vehicle.raceFinishedAt) timeEl.textContent = formatRaceTime(performance.now() - vehicle.raceStartedAt);
+        if (engineGain && audioContext && !muted) {
+          engineOsc.frequency.setTargetAtTime(48 + Math.abs(vehicle.speed) * 2.1, audioContext.currentTime, 0.08);
+          engineGain.gain.setTargetAtTime(mode === 'drive' ? Math.min(0.035, 0.004 + Math.abs(vehicle.speed) * 0.0007) : 0, audioContext.currentTime, 0.12);
+        }
+      } else {
+        controls.update();
+      }
+
+      if (socket?.readyState === WebSocket.OPEN && mode === 'drive' && performance.now() - lastRoomSync > 65) {
+        lastRoomSync = performance.now();
+        sendRoom({ type: 'state', playerId, state: { x: vehicle.pos.x, z: vehicle.pos.z, heading: vehicle.heading, progress: vehicle.progressT, passengers: vehicle.passengers, finished: !!vehicle.raceFinishedAt, time: vehicle.raceFinishedAt ? vehicle.raceFinishedAt - vehicle.raceStartedAt : performance.now() - vehicle.raceStartedAt } });
+      }
+      peerMeshes.forEach((mesh, id) => {
+        const state = peers.get(id); if (!state) return;
+        mesh.position.x = THREE.MathUtils.lerp(mesh.position.x, state.x, 0.22);
+        mesh.position.z = THREE.MathUtils.lerp(mesh.position.z, state.z, 0.22);
+        const delta = THREE.MathUtils.euclideanModulo(state.heading - mesh.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
+        mesh.rotation.y += delta * 0.22;
+        if (mesh.children[0]) mesh.children[0].rotation.z = Math.sin(performance.now() / 300 + id.length) * 0.008;
+      });
+
+      if (roomStartAt && !vehicle.raceStartedAt) {
+        const msLeft = roomStartAt - Date.now();
+        if (msLeft > 3000) {
+          racePhase = 'loading'; setGameScreen('loading');
+        } else if (msLeft > 0) {
+          racePhase = 'countdown'; setGameScreen('countdown');
+          const left = Math.ceil(msLeft / 1000);
+          document.getElementById('countdown-number').textContent = String(left);
+          document.getElementById('countdown-label').textContent = left === 1 ? 'Get ready' : 'Engines ready';
+          if (left !== lastCountdownCue) { lastCountdownCue = left; playCue(left === 1 ? 660 : 500, 0.11); }
+        } else {
+          document.getElementById('countdown-number').textContent = 'GO';
+          beginRace();
+        }
+      }
+      if (racePhase === 'race' && performance.now() - lastObjectiveUpdate > 500) {
+        lastObjectiveUpdate = performance.now(); updateRaceObjective();
+      }
+      if (roomCode && performance.now() - lastStandingsUpdate > 500) {
+        lastStandingsUpdate = performance.now();
+        const items = [...playerListEl.querySelectorAll('li[data-player-id]')];
+        const stateFor = (id) => id === playerId
+          ? { progress: vehicle.progressT, passengers: vehicle.passengers, finished: !!vehicle.raceFinishedAt, time: vehicle.raceFinishedAt ? vehicle.raceFinishedAt - vehicle.raceStartedAt : Infinity }
+          : peers.get(id);
+        items.sort((a, b) => {
+          const first = stateFor(a.dataset.playerId), second = stateFor(b.dataset.playerId);
+          if (!!first?.finished !== !!second?.finished) return first?.finished ? -1 : 1;
+          if (first?.finished && second?.finished) return (first.time || Infinity) - (second.time || Infinity);
+          return (second?.progress || 0) - (first?.progress || 0);
+        });
+        items.forEach((item, rank) => {
+          const id = item.dataset.playerId;
+          const state = stateFor(id);
+          const progress = state ? ` · ${state.finished ? 'FIN' : `${Math.round((state.progress || 0) * 100)}%`} · ${state.passengers || 0} pax` : ' · waiting';
+          item.textContent = `${rank + 1}. ${item.dataset.label}${progress}`;
+          playerListEl.append(item);
+        });
+        const racePlayersEl = document.getElementById('race-players');
+        racePlayersEl.replaceChildren(...items.map((item) => { const li = document.createElement('li'); li.textContent = item.textContent; return li; }));
+      }
+
+      const focusPt = mode === 'drive' ? vehicle.pos : controls.target;
+      dirLight.target.position.set(focusPt.x, focusPt.y, focusPt.z);
+      dirLight.position.set(focusPt.x + 260, focusPt.y + 380, focusPt.z + 180);
+
+      const kmh = mode === 'drive' ? Math.round(Math.abs(vehicle.speed) * 3.2) : 0;
+      if (kmh !== lastHudSpeed) { lastHudSpeed = kmh; speedEl.textContent = kmh; }
+
+      const pct = mode === 'drive'
+        ? Math.round(vehicle.progressT * 100)
+        : mode === 'tour'
+          ? Math.round(tourT * 100)
+          : Math.round(THREE.MathUtils.clamp(controls.target.z / 2800, 0, 1) * 100);
+
+      if (pct !== lastHudPct) {
+        lastHudPct = pct;
+        pctEl.textContent = `${pct}%`;
+        miniPctEl.textContent = `${pct}%`;
+        fillEl.style.width = `${pct}%`;
+      }
+
+      drawMinimap(mode === 'drive' ? vehicle.pos : (mode === 'tour' ? routeCurve.getPointAt(tourT) : controls.target));
+      composer.render(dt);
+    });
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    }
+    window.addEventListener('resize', onResize);
+
+    window.addEventListener('beforeunload', () => {
+      renderer.setAnimationLoop(null);
+      window.removeEventListener('resize', onResize);
+      controls.dispose();
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => { if (m.map) m.map.dispose(); if (m.emissiveMap) m.emissiveMap.dispose(); m.dispose(); });
+        }
+      });
+      renderer.dispose();
+      composer.dispose();
+      physicsWorld.free();
+    });
+  </script>
+</body>
 </html>

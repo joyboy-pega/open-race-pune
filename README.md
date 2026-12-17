@@ -34,11 +34,11 @@ Contributions, ideas, and feedback are welcome! Feel free to open an issue or su
 
 ## Local Preview & Browser Check
 
-Install the project tools, then start the map preview at `http://127.0.0.1:4173/map/index.html`:
+Install the project tools, then open the game at `http://127.0.0.1:4173/`:
 
 ```sh
 npm install
-node scripts/serve-static.js
+npm start
 ```
 
 Install Playwright’s Chromium browser once and run the map check with:
@@ -47,3 +47,5 @@ Install Playwright’s Chromium browser once and run the map check with:
 npx playwright install chromium
 npm run test:e2e
 ```
+
+The route includes a solo passenger race. For rooms with friends, run the server on a machine reachable by them and share the game URL with its `?room=ROOMCODE` invite link. Rooms are temporary and support up to eight drivers; the host starts the shared countdown from the game panel.
