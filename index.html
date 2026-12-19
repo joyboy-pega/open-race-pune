@@ -347,10 +347,10 @@
     .loading-road::after { content:"🚌"; position:absolute; font-size:42px; left:50%; top:50%; transform:translate(-50%,-52%); filter:drop-shadow(0 4px 2px rgba(0,0,0,.25)); }
     @keyframes road-pass { to { background-position: 74px 0; } }
     .loading-track { height: 8px; margin-top: 20px; border-radius: 999px; overflow: hidden; background: rgba(41,41,41,.12); }
-    .loading-fill { height: 100%; width: 0; background: #d98b70; border-radius: inherit; transition: width .35s; }
+    .loading-fill { height: 100%; width: 0; background: var(--terra); border-radius: inherit; transition: width .35s; }
     .boot-help { margin-top:16px; padding:12px; border-radius:12px; background:rgba(41,41,41,.06); color:#55554d; font:11px/1.6 var(--mono); text-align:left; }
     .boot-help[hidden] { display:none; }
-    .boot-help a { display:inline-block; margin-top:6px; color:#a44e3b; font-weight:600; }
+    .boot-help a { display:inline-block; margin-top:6px; color:var(--screen-kicker); font-weight:600; }
     #countdown-number { font: 400 clamp(100px, 24vw, 190px)/.85 var(--serif); color: #fffdf7; text-shadow: 0 6px 32px rgba(0,0,0,.3); }
     #countdown-label { margin-top: 16px; color: #fffdf7; font: 600 12px var(--mono); letter-spacing: .2em; text-transform: uppercase; text-align:center; }
     #screen-countdown { background: rgba(41,41,41,.24); }
