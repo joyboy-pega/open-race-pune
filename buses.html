@@ -306,7 +306,7 @@
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    const lightBg = new THREE.Color(0xf1f5f9);
+    const lightBg = new THREE.Color(0xe2ddcf);
     scene.background = lightBg;
     scene.fog = new THREE.Fog(lightBg.getHex(), 32, 80);
 
@@ -337,7 +337,7 @@
     controls.target.copy(BUS_CATALOG.all.target);
 
     // Lighting
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b4252, 1.15);
+    const hemiLight = new THREE.HemisphereLight(0xfff6e6, 0x858273, 1.15);
     scene.add(hemiLight);
 
     const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
@@ -361,7 +361,7 @@
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const studioGrid = new THREE.GridHelper(200, 100, 0xcbd5e1, 0xe2e8f0);
+    const studioGrid = new THREE.GridHelper(200, 100, 0xc9c2b3, 0xd5cfc2);
     studioGrid.position.y = 0.002;
     scene.add(studioGrid);
 
