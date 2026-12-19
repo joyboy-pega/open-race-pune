@@ -317,16 +317,16 @@
     .game-button.primary:hover { background: var(--screen-kicker); border-color: var(--screen-kicker); }
     .game-button.wide { width: 100%; grid-column: 1 / -1; }
     .menu-layout { place-items: end start; padding: clamp(18px, 5vw, 72px); background: linear-gradient(90deg, rgba(20,28,35,.60), rgba(20,28,35,.12) 70%, transparent); }
-    .menu-panel { width: min(100%, 510px); color: #fffdf7; padding: clamp(22px, 4vw, 38px); border: 1px solid rgba(255,255,255,.28); border-radius: 24px; background: rgba(29,35,39,.76); backdrop-filter: blur(18px); box-shadow: 0 22px 70px rgba(0,0,0,.22); }
-    .menu-panel .screen-kicker { color: #efb596; }
+    .menu-panel { width: min(100%, 510px); color: var(--screen-white); padding: clamp(22px, 4vw, 38px); border: 1px solid rgba(255,253,247,.28); border-radius: 24px; background: rgba(41,41,41,.82); backdrop-filter: blur(18px); box-shadow: 0 22px 70px rgba(0,0,0,.22); }
+    .menu-panel .screen-kicker { color: var(--sun); }
     .menu-panel .screen-copy { color: rgba(255,253,247,.78); }
     .menu-panel .screen-title { font-size: clamp(46px, 8vw, 78px); }
     .menu-meta { display: flex; gap: 14px; margin-top: 18px; color: rgba(255,253,247,.72); font: 10px var(--mono); }
     .menu-bus-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin-top: 22px; }
     .menu-bus-row label { font-size: 11px; color: rgba(255,253,247,.78); }
-    #bus-choice { width: min(230px, 56vw); min-height: 44px; padding: 10px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.12); color: #fffdf7; }
-    #bus-choice option { color: #292929; }
-    #screen-lobby { background: rgba(23,29,36,.48); }
+    #bus-choice { width: min(230px, 56vw); min-height: 44px; padding: 10px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.12); color: var(--screen-white); }
+    #bus-choice option { color: var(--screen-dark); }
+    #screen-lobby { background: rgba(41,41,41,.48); }
     .race-panel { width: min(100%, 420px); max-height:calc(100dvh - 36px); overflow:auto; padding: clamp(20px,4vw,32px); border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: 0 28px 90px rgba(16,25,32,.32); }
     .race-panel h2 { font: 30px var(--serif); margin: 8px 0; }
     .race-panel p, .race-panel li { font-size: 12px; color: var(--muted); line-height: 1.5; }
