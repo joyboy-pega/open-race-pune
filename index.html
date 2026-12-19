@@ -301,7 +301,7 @@
 
     button, input, select { font: inherit; }
     button { -webkit-tap-highlight-color: transparent; }
-    .game-screen { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: rgba(23, 29, 36, .30); }
+    .game-screen { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: rgba(41, 41, 41, .30); }
     .game-screen[hidden] { display: none; }
     #screen-race[hidden] { display: none; }
     .game-screen:not([hidden]) { animation: screen-in .25s ease-out both; }
@@ -353,8 +353,8 @@
     .boot-help a { display:inline-block; margin-top:6px; color:#a44e3b; font-weight:600; }
     #countdown-number { font: 400 clamp(100px, 24vw, 190px)/.85 var(--serif); color: #fffdf7; text-shadow: 0 6px 32px rgba(0,0,0,.3); }
     #countdown-label { margin-top: 16px; color: #fffdf7; font: 600 12px var(--mono); letter-spacing: .2em; text-transform: uppercase; text-align:center; }
-    #screen-countdown { background: rgba(24,31,35,.24); }
-    #screen-pause, #screen-results { background: rgba(18,24,30,.56); }
+    #screen-countdown { background: rgba(41,41,41,.24); }
+    #screen-paused, #screen-results { background: rgba(41,41,41,.56); }
     #screen-race { display: block; padding: 0; background: transparent; backdrop-filter: none; pointer-events: none; }
     .race-actions { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display:flex; gap:8px; pointer-events:auto; }
     .race-pill { min-width:46px; min-height:44px; padding: 10px 14px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink); font:600 11px var(--mono); cursor:pointer; box-shadow:0 8px 26px rgba(20,25,30,.15); }
